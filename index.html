@@ -98,6 +98,10 @@
       .x-signin { display: none; font: var(--type-small); color: var(--text-secondary); padding: 12px 14px; border-radius: var(--r-s); background: var(--fill-tertiary); }
       body.x-anon .x-save { display: none !important; }
       body.x-anon .x-signin { display: block; }
+      .x-file { position: relative; overflow: hidden; cursor: pointer; }
+      .x-file:focus-within { outline: 2px solid var(--fill-primary); outline-offset: 2px; }
+      .x-file input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      .x-card .x-field textarea { min-height: 140px; font: var(--weight-regular) 13px/1.4 var(--sans); }
       .x-draw { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); background: var(--fill-primary-on); min-width: 0; }
       .x-draw__bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
       .x-draw__bar select { min-height: var(--tap); padding: 0 10px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-label); }
@@ -321,6 +325,7 @@
             <button type="button" class="btn x-save" id="resetPrices">Restaurar valores padrão</button>
           </div>
           <p class="x-signin">Entre no Hark para salvar a tabela de preços. As mudanças valem só nesta visita.</p>
+          <p class="x-note x-localnote" hidden></p>
           <div class="x-confirm" id="resetConfirm" hidden></div>
           <p class="x-msg" id="priceMsg" role="status"></p>
 
@@ -380,8 +385,27 @@
             <button type="button" data-f="recusado" aria-pressed="false">Recusado</button>
           </div>
           <p class="x-signin">Entre no Hark para salvar, duplicar e excluir orçamentos.</p>
+          <p class="x-note x-localnote" hidden></p>
           <p class="x-msg" id="listMsg" role="status"></p>
           <ul class="checklist" id="quoteList"></ul>
+
+          <div class="x-card" id="backupBox">
+            <div class="x-card__head"><h3>Backup</h3></div>
+            <p class="x-note">Um arquivo com a tabela de preços, todos os orçamentos salvos e o rascunho. Use para guardar uma cópia ou levar para outro aparelho.</p>
+            <div class="links">
+              <button type="button" class="btn" id="bkExport">Exportar backup</button>
+              <label class="btn x-file x-save">Importar backup<input type="file" accept=".json,application/json" id="bkFile" /></label>
+              <button type="button" class="btn x-save" id="bkPasteBtn" aria-expanded="false">Colar JSON</button>
+            </div>
+            <p class="x-signin">Entre no Hark para importar um backup.</p>
+            <div class="links" id="bkShowWrap" hidden><button type="button" class="btn" id="bkShow">Não baixou? Mostrar o texto</button></div>
+            <label class="x-field" id="bkOutWrap" hidden><span>Backup em texto: selecione tudo e copie</span><textarea id="bkOut" readonly></textarea></label>
+            <div class="links" id="bkOutActs" hidden><button type="button" class="btn" id="bkCopy">Copiar</button></div>
+            <label class="x-field x-save" id="bkInWrap" hidden><span>Cole aqui o JSON do backup</span><textarea id="bkIn" spellcheck="false"></textarea></label>
+            <div class="links x-save" id="bkInActs" hidden><button type="button" class="btn" id="bkCheck">Importar texto colado</button></div>
+            <div class="x-confirm" id="bkConfirm" hidden></div>
+            <p class="x-msg" id="bkMsg" role="status"></p>
+          </div>
         </section>
       </main>
 
@@ -540,23 +564,41 @@
         function findPiece(id) { return prices.pieces.filter(function (p) { return p.id === id; })[0]; }
 
         // ---------- storage: Hark backend, or this device when the page is opened outside Hark ----------
+        // When the browser blocks localStorage, keep the data in memory for this visit so every action still works.
+        var lsOK = (function () { try { var k = "orcvid-test"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return true; } catch (e) { return false; } })();
+        var MEM = {};
         var LS = {
-          get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
-          set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
+          get: function (k) {
+            if (!lsOK) return MEM[k] == null ? null : JSON.parse(MEM[k]);
+            try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; }
+          },
+          set: function (k, v) {
+            if (!lsOK) { if (v == null) delete MEM[k]; else MEM[k] = JSON.stringify(v); return true; }
+            try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+          }
         };
         function localData() { return { prices: LS.get("orcvid-prices"), quotes: LS.get("orcvid-quotes") || [], anonymous: false }; }
+        var LS_FULL = "Não foi possível salvar neste aparelho (memória do navegador cheia?). Use Exportar backup.";
         function localRun(action, input) {
-          var qs = LS.get("orcvid-quotes") || [];
-          if (action === "save_prices") LS.set("orcvid-prices", input.prices);
-          if (action === "reset_prices") LS.set("orcvid-prices", null);
+          var qs = LS.get("orcvid-quotes") || [], ok = true;
+          if (action === "save_prices") ok = LS.set("orcvid-prices", input.prices);
+          if (action === "reset_prices") ok = LS.set("orcvid-prices", null);
           if (action === "save_quote") {
             var q = clone(input.quote); q.id = input.id;
             qs = qs.filter(function (x) { return x.id !== input.id; }); qs.unshift(q);
           }
-          if (action === "set_status") qs.forEach(function (x) { if (x.id === input.id) x.status = input.status; });
+          if (action === "set_status") qs.forEach(function (x) { if (x.id === input.id) { x.status = input.status; x.upd = new Date().toISOString(); } });
           if (action === "delete_quote") qs = qs.filter(function (x) { return x.id !== input.id; });
-          LS.set("orcvid-quotes", qs);
+          if (ok && /quote|status/.test(action)) ok = LS.set("orcvid-quotes", qs);
+          if (!ok) return Promise.resolve({ outcome: "refused", refusal: LS_FULL });
           return Promise.resolve({ outcome: "saved", data: localData() });
+        }
+        function localNote() {
+          [].forEach.call(doc.querySelectorAll(".x-localnote"), function (p) {
+            p.hidden = remote;
+            p.textContent = lsOK ? "Salvo neste aparelho (navegador). Faça backup para não perder." : "Este navegador não permite salvar. Use Exportar backup.";
+            p.className = (lsOK ? "x-note" : "x-warn") + " x-localnote";
+          });
         }
         function errText(e) {
           var c = e && e.code;
@@ -1723,6 +1765,7 @@
           var q = clone(Q);
           q.total = R.preco; q.custo = R.custo; q.lucro = R.lucro;
           q.resumo = Q.itens.map(function (it) { return itemDesc(it).name; }).join(", ");
+          q.upd = new Date().toISOString();
           return q;
         }
         $("saveQuote").addEventListener("click", function (e) {
@@ -1847,6 +1890,158 @@
           });
         }
         $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; filter = b.getAttribute("data-f"); renderSaved(); });
+
+        // ---------- backup: export to a JSON file, import from a file or pasted text ----------
+        var bkMsg = $("bkMsg");
+        function backupText() {
+          return JSON.stringify({ app: "orcamento-vidracaria", versao: 1, exportado: new Date().toISOString(), prices: clone(prices), quotes: clone(quotes), draft: draftValue() ? clone(draftValue()) : null }, null, 2);
+        }
+        function showBackupText(text) {
+          $("bkOut").value = text; $("bkOutWrap").hidden = false; $("bkOutActs").hidden = false; $("bkShowWrap").hidden = true;
+          $("bkOut").focus(); $("bkOut").select();
+        }
+        $("bkExport").addEventListener("click", function () {
+          var text = backupText(), name = "orcamentos-vidracaria-" + today() + ".json", ok = false;
+          $("bkOutWrap").hidden = true; $("bkOutActs").hidden = true;
+          try {
+            var url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+            var a = h("a", { href: url, download: name }); doc.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+            ok = true;
+          } catch (e) { ok = false; }
+          var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+          if (!ok) { say(bkMsg, "O download foi bloqueado. Copie o texto abaixo e guarde num arquivo .json."); showBackupText(text); return; }
+          say(bkMsg, "Backup baixado: " + name + " (" + quotes.length + " orçamento" + (quotes.length === 1 ? "" : "s") + ").");
+          if (framed) showBackupText(text); else $("bkShowWrap").hidden = false;
+        });
+        $("bkShow").addEventListener("click", function () { showBackupText(backupText()); });
+        $("bkCopy").addEventListener("click", function () {
+          var ta = $("bkOut"), fail = function () { ta.focus(); ta.select(); say(bkMsg, "Não deu para copiar aqui. Selecione o texto e copie."); };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { say(bkMsg, "Backup copiado."); }, function () { ta.select(); try { if (doc.execCommand("copy")) say(bkMsg, "Backup copiado."); else fail(); } catch (e) { fail(); } });
+            else { ta.select(); if (doc.execCommand("copy")) say(bkMsg, "Backup copiado."); else fail(); }
+          } catch (e) { fail(); }
+        });
+        $("bkPasteBtn").addEventListener("click", function (e) {
+          var open = $("bkInWrap").hidden;
+          $("bkInWrap").hidden = !open; $("bkInActs").hidden = !open;
+          e.currentTarget.setAttribute("aria-expanded", String(open));
+          if (open) $("bkIn").focus();
+        });
+        var STAMP0 = "0000";
+        function stamp(q) { return String((q && (q.upd || (q.data ? q.data + "T00:00:00" : ""))) || STAMP0); }
+        function parseBackup(text) {
+          var o;
+          try { o = JSON.parse(String(text || "").replace(/^\uFEFF/, "")); } catch (e) { throw new Error("O texto não é um JSON válido."); }
+          if (Array.isArray(o)) o = { quotes: o };
+          if (!o || typeof o !== "object") throw new Error("Este arquivo não é um backup deste app.");
+          var raw = o.quotes || o.orcamentos, hasP = o.prices && typeof o.prices === "object" && !Array.isArray(o.prices);
+          if (raw != null && !Array.isArray(raw)) throw new Error("A lista de orçamentos do backup está com defeito.");
+          if (!hasP && !raw) throw new Error("Este arquivo não tem tabela de preços nem orçamentos.");
+          var seen = {}, skipped = 0, qs = [];
+          (raw || []).forEach(function (q) {
+            if (!q || typeof q !== "object" || !Array.isArray(q.itens)) { skipped++; return; }
+            q = clone(q);
+            var id = String(q.id || "").trim();
+            if (!/^[a-z0-9-]{1,64}$/.test(id) || seen[id]) id = uid("q");
+            seen[id] = 1; q.id = id;
+            if (!STATUS[q.status]) q.status = "aberto";
+            q.cliente = Object.assign({ nome: "", fone: "", end: "", obs: "" }, q.cliente || {});
+            if (JSON.stringify(q).length > 200000) { skipped++; return; }
+            qs.push(q);
+          });
+          if (hasP && !(Array.isArray(o.prices.glasses) || Array.isArray(o.prices.pieces) || o.prices.cfg)) throw new Error("A tabela de preços do backup está com defeito.");
+          var d = o.draft && typeof o.draft === "object" && Array.isArray(o.draft.itens) && !o.draft.exemplo ? o.draft : null;
+          return { prices: hasP ? o.prices : null, quotes: qs, draft: d, skipped: skipped };
+        }
+        function plural(n) { return n + " orçamento" + (n === 1 ? "" : "s"); }
+        function importDone(n, mode, b, err) {
+          var t = (err ? "Importação parou no meio: " + err + " " : "") + plural(n) + " importado" + (n === 1 ? "" : "s") +
+            (mode === "replace" ? (b.prices ? ", tabela de preços substituída." : ".") : ".") + (b.skipped ? " " + plural(b.skipped) + " com defeito ficaram de fora." : "");
+          say(bkMsg, t, !!err);
+          if (!err) { $("bkIn").value = ""; $("bkFile").value = ""; }
+        }
+        function mergedList(b, mode) {
+          // Quotes to write: in replace mode all of them; when joining, only new ones or ones newer than the current copy.
+          var cur = {}; quotes.forEach(function (q) { cur[q.id] = q; });
+          return b.quotes.filter(function (q) { return mode === "replace" || !cur[q.id] || stamp(q) > stamp(cur[q.id]); });
+        }
+        function openImportedDraft(b, mode) {
+          if (mode === "replace" && b.draft) { draftReady = false; openQuote(b.draft); lastDraft = null; draftReady = true; scheduleDraft(); }
+        }
+        function importLocal(b, mode) {
+          var write = mergedList(b, mode), ok = true, qs;
+          if (mode === "replace") qs = write.slice();
+          else {
+            qs = (LS.get("orcvid-quotes") || []).slice();
+            write.forEach(function (q) { qs = qs.filter(function (x) { return x.id !== q.id; }); qs.push(q); });
+            qs.sort(function (a, c) { return stamp(c) < stamp(a) ? -1 : stamp(c) > stamp(a) ? 1 : 0; });
+          }
+          ok = LS.set("orcvid-quotes", qs);
+          if (ok && mode === "replace") ok = LS.set("orcvid-prices", b.prices || null);
+          if (!ok) { say(bkMsg, LS_FULL, true); return; }
+          if (mode === "replace") pricesDirty = false;
+          applyData(localData());
+          openImportedDraft(b, mode);
+          importDone(write.length, mode, b);
+        }
+        function importRemote(b, mode, btns) {
+          var write = mergedList(b, mode), steps = [], n = 0, last = null;
+          if (mode === "replace") {
+            var keep = {}; write.forEach(function (q) { keep[q.id] = 1; });
+            quotes.forEach(function (q) { if (!keep[q.id]) steps.push(["delete_quote", { id: q.id }]); });
+            steps.push(b.prices ? ["save_prices", { prices: b.prices }] : ["reset_prices", {}]);
+          }
+          write.forEach(function (q) { var c = clone(q), id = c.id; delete c.id; steps.push(["save_quote", { id: id, quote: c }]); });
+          if (mode === "replace" && b.draft) steps.push(["save_draft", { draft: clone(b.draft) }]);
+          btns.forEach(function (x) { x.disabled = true; });
+          say(bkMsg, "Importando…");
+          var chain = Promise.resolve();
+          steps.forEach(function (s, i) {
+            chain = chain.then(function () {
+              say(bkMsg, "Importando… " + (i + 1) + " de " + steps.length);
+              return window.Hark.app.run(s[0], s[1]).then(function (res) {
+                if (!res || res.outcome !== "saved") throw new Error((res && res.refusal) || "Não foi possível salvar.");
+                last = res.data; if (s[0] === "save_quote") n++;
+              });
+            });
+          });
+          chain.then(function () {
+            if (mode === "replace") pricesDirty = false;
+            if (last) applyData(last);
+            openImportedDraft(b, mode);
+            importDone(n, mode, b);
+          }).catch(function (e) {
+            importDone(n, mode, b, e && e.code ? errText(e) : (e && e.message) || "Não foi possível salvar.");
+            window.Hark.app.load().then(function (r) { if (r && r.outcome === "saved") applyData(r.data); }).catch(function () {});
+          }).then(function () { btns.forEach(function (x) { x.disabled = false; }); });
+        }
+        function askImport(text) {
+          var b, slot = $("bkConfirm");
+          try { b = parseBackup(text); } catch (e) { say(bkMsg, e.message, true); slot.hidden = true; return; }
+          if (remote && anon) { say(bkMsg, "Entre no Hark para importar um backup.", true); return; }
+          say(bkMsg, "Backup válido: " + plural(b.quotes.length) + (b.prices ? " e tabela de preços" : "") + ".");
+          clear(slot); slot.hidden = false;
+          slot.appendChild(h("span", null, ["Substituir tudo ou juntar com os atuais?"]));
+          var bR = h("button", { type: "button", class: "btn", onclick: function () { slot.hidden = true; go("replace"); } }, ["Substituir tudo"]);
+          var bM = h("button", { type: "button", class: "btn", onclick: function () { slot.hidden = true; go("merge"); } }, ["Juntar com os atuais"]);
+          slot.appendChild(bR); slot.appendChild(bM);
+          slot.appendChild(h("button", { type: "button", class: "btn", onclick: function () { slot.hidden = true; say(bkMsg, "Importação cancelada."); } }, ["Cancelar"]));
+          slot.appendChild(h("span", { class: "x-hint" }, ["Substituir apaga os orçamentos e a tabela atuais. Juntar mantém sua tabela de preços e, no mesmo orçamento, fica a versão mais recente."]));
+          bR.focus();
+          function go(mode) {
+            if (remote) importRemote(b, mode, [$("bkCheck"), $("bkPasteBtn"), $("bkFile")]);
+            else importLocal(b, mode);
+          }
+        }
+        $("bkCheck").addEventListener("click", function () { askImport($("bkIn").value); });
+        $("bkFile").addEventListener("change", function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var done = function (t) { askImport(t); }, bad = function () { say(bkMsg, "Não foi possível ler o arquivo.", true); };
+          if (f.text) f.text().then(done, bad);
+          else { var r = new FileReader(); r.onload = function () { done(r.result); }; r.onerror = bad; r.readAsText(f); }
+        });
 
         // ---------- price table ----------
         function dirty(rerender) {
@@ -1975,8 +2170,9 @@
             }
           }).catch(function (e) { start({}, errText(e) + " Os cálculos funcionam normalmente."); });
         } else {
-          start(localData(), "Salvo só neste aparelho. Abra no Hark para guardar na sua conta.");
+          start(localData(), lsOK ? "Salvo só neste aparelho. Abra no Hark para guardar na sua conta." : "Este navegador não permite salvar. Use Exportar backup.");
         }
+        localNote();
       })();
     </script>
   </body>

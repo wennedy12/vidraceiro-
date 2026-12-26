@@ -1,0 +1,1983 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orçamento Vidraçaria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      [hidden] { display: none !important; }
+      .x-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; padding-top: 8px; }
+      .x-top h1 { font: var(--type-title); }
+      .x-top p { font: var(--type-small); color: var(--text-secondary); }
+      .x-tabs {
+        position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 20;
+        justify-self: center; max-width: 100%; display: flex; align-items: center; gap: 6px; padding: 5px;
+        border-radius: var(--r-pill); background: var(--mat-inverse);
+        -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border: 1px solid var(--stroke-primary-on); box-shadow: var(--hark-shadow);
+      }
+      .x-tabs__seg { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; border-radius: var(--r-pill); background: var(--fill-segment); }
+      .x-tabs__seg::-webkit-scrollbar { display: none; }
+      .x-tabs__seg button {
+        flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill);
+        background: transparent; color: var(--text-secondary-on); font: var(--type-label); cursor: pointer;
+      }
+      .x-tabs__seg button[aria-selected="true"] { background: var(--fill-primary-on); color: var(--text-primary); }
+      .x-tabs .theme-btn { width: var(--tap); height: var(--tap); }
+      .x-panel { display: grid; gap: 20px; min-width: 0; padding-top: 12px; }
+      .x-panel > .head { margin-bottom: 0; }
+      .x-block { display: grid; gap: 14px; min-width: 0; }
+      .x-h3 { font: var(--type-heading); padding-top: 12px; border-top: 1px solid var(--stroke-secondary); }
+      .x-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+      .x-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .x-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .x-field { display: grid; gap: 6px; align-content: start; font: var(--type-label); color: var(--text-secondary); min-width: 0; }
+      .x-field input, .x-field select, .x-field textarea {
+        width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s);
+        background: var(--fill-primary-on); color: var(--text-primary); font: var(--weight-regular) 16px/1.3 var(--sans);
+      }
+      .x-field textarea { min-height: 72px; resize: vertical; }
+      .x-field input:focus, .x-field select:focus, .x-field textarea:focus { outline: 2px solid var(--fill-primary); outline-offset: 1px; }
+      .x-field.is-bad input { border-color: var(--fill-system-red); }
+      .x-checks { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+      .x-check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font: var(--type-body); cursor: pointer; }
+      .x-check input { width: 22px; height: 22px; flex: none; accent-color: var(--fill-primary); }
+      .x-card { display: grid; gap: 14px; padding: 18px; border-radius: var(--r-m); background: var(--fill-tertiary); min-width: 0; }
+      .x-card .x-field input, .x-card .x-field select { background: var(--fill-primary-on); }
+      .x-card__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .x-card__head h3 { font: var(--type-heading); }
+      .x-warn { font: var(--weight-medium) var(--size-small)/var(--lh) var(--sans); color: var(--text-primary); padding-left: 10px; border-left: 3px solid var(--fill-system-red); }
+      .x-note { font: var(--type-small); color: var(--text-secondary); }
+      .x-msg { font: var(--type-small); color: var(--text-secondary); min-height: 18px; }
+      .x-msg.is-bad { color: var(--text-primary); font-weight: var(--weight-medium); padding-left: 10px; border-left: 3px solid var(--fill-system-red); }
+      button.btn { cursor: pointer; }
+      button.btn:disabled { opacity: 0.5; cursor: default; }
+      .x-final { display: grid; gap: 4px; padding: 20px 22px; border-radius: var(--r-l); background: var(--fill-primary); color: var(--text-primary-on); }
+      .x-final__label { font: var(--type-label); color: var(--text-secondary-on); }
+      .x-final__fig { font: var(--type-display); font-variant-numeric: tabular-nums; }
+      .x-final__sub { font: var(--type-small); color: var(--text-secondary-on); }
+      .x-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--r-m); background: var(--fill-tertiary); max-width: 100%; }
+      .x-seg button { min-height: var(--tap); padding: 0 14px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-secondary); font: var(--type-label); cursor: pointer; }
+      .x-seg button[aria-pressed="true"] { background: var(--fill-primary-on); color: var(--text-primary); box-shadow: 0 1px 4px var(--stroke-primary); }
+      .x-details { border-radius: var(--r-m); background: var(--fill-tertiary); }
+      .x-details > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 56px; padding: 12px 18px; cursor: pointer; font: var(--type-body-strong); list-style: none; }
+      .x-details > summary::-webkit-details-marker { display: none; }
+      .x-details > summary small { font: var(--type-small); color: var(--text-secondary); }
+      .x-details > .x-card { padding-top: 0; }
+      .x-trow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 120px) var(--tap); gap: 8px; align-items: end; }
+      .x-restore { justify-self: start; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text-primary); font: var(--type-small); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+      .x-restore[hidden] { display: none; }
+      .x-hint { font: var(--type-caption); color: var(--text-secondary); }
+      .x-x { width: var(--tap); height: var(--tap); border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-body); cursor: pointer; }
+      .x-dock {
+        position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 15;
+        display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 6px 6px 20px;
+        border-radius: var(--r-pill); background: var(--fill-primary); color: var(--text-primary-on); box-shadow: var(--hark-shadow);
+      }
+      .x-dock span { font: var(--type-small); color: var(--text-secondary-on); }
+      .x-dock strong { display: block; font: var(--type-heading); color: var(--text-primary-on); font-variant-numeric: tabular-nums; }
+      .x-dock a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 18px; border-radius: var(--r-pill); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-label); text-decoration: none; }
+      .x-doc { display: grid; gap: 18px; padding: clamp(18px, 4vw, 32px); border: 1px solid var(--stroke-primary); border-radius: var(--r-l); background: var(--fill-primary-on); }
+      .x-doc__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--stroke-primary); }
+      .x-doc__top h2 { font: var(--type-title); }
+      .x-doc__top p, .x-doc dl.x-meta dd { font: var(--type-small); color: var(--text-secondary); }
+      .x-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px 20px; margin: 0; }
+      .x-meta dt { font: var(--type-label); }
+      .x-meta dd { margin: 2px 0 0; white-space: pre-line; }
+      .x-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .x-acts select { min-height: var(--tap); padding: 0 10px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-label); }
+      .x-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--type-small); }
+      .x-signin { display: none; font: var(--type-small); color: var(--text-secondary); padding: 12px 14px; border-radius: var(--r-s); background: var(--fill-tertiary); }
+      body.x-anon .x-save { display: none !important; }
+      body.x-anon .x-signin { display: block; }
+      .x-draw { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); background: var(--fill-primary-on); min-width: 0; }
+      .x-draw__bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+      .x-draw__bar select { min-height: var(--tap); padding: 0 10px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-label); }
+      .x-draw__stage { min-width: 0; border-radius: var(--r-s); overflow: hidden; }
+      .x-draw__stage svg, .x-figs svg { display: block; width: 100%; height: auto; max-height: 460px; border-radius: var(--r-s); }
+      .x-3d { position: relative; height: 340px; perspective: 1000px; overflow: hidden; touch-action: none; cursor: grab; border-radius: var(--r-s); background: linear-gradient(#eef3f6, #dfe5ea); user-select: none; }
+      .x-3d:active { cursor: grabbing; }
+      .x-3d__rig { position: absolute; inset: 0; transform-style: preserve-3d; }
+      .x-3d__p { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; backface-visibility: visible; box-sizing: border-box; }
+      .x-sk { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); background: var(--fill-primary-on); min-width: 0; }
+      .x-sk canvas { display: block; width: 100%; aspect-ratio: 4 / 3; touch-action: none; border-radius: var(--r-s); border: 1px dashed var(--stroke-primary); background: #fff; cursor: crosshair; }
+      .x-sk label.btn { position: relative; overflow: hidden; cursor: pointer; }
+      .x-sk label.btn:focus-within { outline: 2px solid var(--fill-primary); outline-offset: 2px; }
+      .x-sk input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      .x-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+      .x-figs figure { margin: 0; display: grid; gap: 6px; break-inside: avoid; }
+      .x-figs figcaption { font: var(--type-small); color: var(--text-secondary); }
+      .x-cta { display: flex; }
+      .x-cta .btn { min-height: 52px; padding: 0 22px; font: var(--type-label); background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+      .x-modal__box {
+        width: min(600px, 100%); max-height: calc(100dvh - 32px); overflow: auto; display: grid; gap: 16px;
+        padding: clamp(18px, 4vw, 28px); border-radius: var(--r-l); background: var(--fill-primary-on); color: var(--text-primary); box-shadow: var(--hark-shadow);
+      }
+      .x-modal__box h2 { font: var(--type-heading); }
+      .x-modal__box .x-field textarea { min-height: 200px; font: var(--type-small); }
+      .x-ltop { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--stroke-primary); }
+      .x-ltop h3 { font: var(--type-title); }
+      .x-ltop p { font: var(--type-small); color: var(--text-secondary); }
+      .x-list { list-style: none; margin: 0; padding: 0; display: grid; }
+      .x-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--stroke-secondary); font: var(--type-body); break-inside: avoid; }
+      .x-list li span:first-child { flex: 1 1 260px; min-width: 0; }
+      .x-list li b { margin-left: auto; font-weight: var(--weight-medium); white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .x-ltotal { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 4px; font: var(--type-heading); font-variant-numeric: tabular-nums; }
+      .x-lmeta { font: var(--type-small); color: var(--text-secondary); white-space: pre-line; }
+      @media (max-width: 599px) {
+        .x-3d { height: 280px; }
+        .x-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .x-tabs__seg button { padding: 0 12px; }
+        .x-card { padding: 14px; }
+      }
+      @media print {
+        body { background: #fff; color: #000; }
+        .x-top, .x-tabs, .x-noprint, .x-panel:not(#tab-cliente), .foot { display: none !important; }
+        #tab-cliente { display: block !important; padding: 0; }
+        .x-doc { border: 0; padding: 0; }
+        .page { padding: 0; }
+        .x-figs svg { max-height: 300px; }
+        body:not(.x-printing) .x-modal { display: none !important; }
+        body.x-printing .page { display: none !important; }
+        body.x-printing .x-modal { position: static; display: block; padding: 0; background: none; }
+        body.x-printing .x-modal__box { width: 100%; max-height: none; overflow: visible; padding: 0; box-shadow: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <header class="x-top">
+        <div>
+          <h1>Orçamento Vidraçaria</h1>
+          <p id="shopLine">Rio Branco – AC</p>
+        </div>
+        <p id="syncNote">Carregando…</p>
+      </header>
+
+      <nav class="x-tabs" aria-label="Seções do app">
+        <div class="x-tabs__seg" role="tablist">
+          <button type="button" role="tab" data-tab="novo" aria-selected="true">Novo</button>
+          <button type="button" role="tab" data-tab="cliente" aria-selected="false">Cliente</button>
+          <button type="button" role="tab" data-tab="precos" aria-selected="false">Preços</button>
+          <button type="button" role="tab" data-tab="salvos" aria-selected="false">Salvos</button>
+        </div>
+        <button class="theme-btn" id="theme-btn" type="button" aria-label="Mudar tema"></button>
+      </nav>
+
+      <main class="main">
+        <!-- TAB 1 -->
+        <section class="x-panel" id="tab-novo" role="tabpanel">
+          <div class="head">
+            <h2>Novo orçamento</h2>
+            <p class="head__sub" id="editNote">Os cálculos mudam enquanto você digita.</p>
+          </div>
+          <div class="links x-noprint" id="exBar" hidden>
+            <span class="chip chip--solid">EXEMPLO</span>
+            <button type="button" class="btn" id="discardEx">Descartar exemplo</button>
+          </div>
+          <div class="x-confirm x-noprint" id="exConfirm" hidden></div>
+          <div class="links x-noprint"><button type="button" class="btn" id="loadEx">Carregar orçamento de exemplo</button></div>
+
+          <div class="x-block">
+            <h3 class="x-h3">Cliente</h3>
+            <div class="x-grid">
+              <label class="x-field"><span>Nome</span><input type="text" data-c="nome" autocomplete="off" /></label>
+              <label class="x-field"><span>Telefone / WhatsApp</span><input type="tel" inputmode="tel" data-c="fone" autocomplete="off" /></label>
+            </div>
+            <label class="x-field"><span>Endereço</span><input type="text" data-c="end" autocomplete="off" /></label>
+            <label class="x-field"><span>Observações</span><textarea data-c="obs"></textarea></label>
+          </div>
+
+          <div class="x-block">
+            <h3 class="x-h3">Peças</h3>
+            <div class="x-block" id="items"></div>
+            <div class="links"><button type="button" class="btn" id="addItem">+ Adicionar peça</button></div>
+          </div>
+
+          <div class="x-block" id="totais">
+            <h3 class="x-h3">Custos, impostos e lucro</h3>
+            <div class="x-grid x-grid--3">
+              <label class="x-field"><span>Deslocamento/frete R$</span><input type="text" inputmode="decimal" data-o="desloc" /></label>
+              <label class="x-field"><span>Outros custos R$</span><input type="text" inputmode="decimal" data-o="outros" /></label>
+              <label class="x-field"><span>Impostos %</span><input type="text" inputmode="decimal" data-o="impostos" /></label>
+              <label class="x-field"><span>Comissão/cartão %</span><input type="text" inputmode="decimal" data-o="comissao" /></label>
+              <label class="x-field"><span>Margem de lucro %</span><input type="text" inputmode="decimal" data-o="margem" /></label>
+              <label class="x-field"><span>Desconto à vista %</span><input type="text" inputmode="decimal" data-o="desconto" /></label>
+              <label class="x-field"><span>Parcelas (vezes)</span><input type="text" inputmode="numeric" data-o="parcelas" /></label>
+              <label class="x-field"><span>Juros % ao mês</span><input type="text" inputmode="decimal" data-o="juros" /></label>
+            </div>
+            <div class="x-field"><span>Como calcular o preço</span>
+              <div class="x-seg" id="metodo">
+                <button type="button" data-m="margem">Margem sobre o preço (correto)</button>
+                <button type="button" data-m="markup">Markup sobre o custo</button>
+              </div>
+            </div>
+            <label class="x-check"><input type="checkbox" data-o="arred" /><span>Arredondar o preço final para R$ 5</span></label>
+            <p class="x-warn" id="pctWarn" hidden></p>
+
+            <div class="x-final" aria-live="polite">
+              <span class="x-final__label">PREÇO FINAL DO CLIENTE</span>
+              <span class="x-final__fig" id="fFinal">R$ 0,00</span>
+              <span class="x-final__sub" id="fSub"></span>
+            </div>
+            <div class="x-cta x-noprint"><button type="button" class="btn" id="listBtn">Gerar lista para o cliente</button></div>
+            <section class="stats">
+              <div class="stat"><span class="stat__fig" id="sCusto">R$ 0,00</span><span class="stat__label">Custo total</span></div>
+              <div class="stat"><span class="stat__fig" id="sLucro">R$ 0,00</span><span class="stat__label" id="sLucroL">Lucro</span></div>
+              <div class="stat"><span class="stat__fig" id="sImp">R$ 0,00</span><span class="stat__label">Impostos</span></div>
+            </section>
+            <div class="breakdown"><dl id="tRows"></dl></div>
+            <p class="fineprint" id="altNote"></p>
+          </div>
+
+          <div class="x-block x-noprint">
+            <h3 class="x-h3">Salvar e enviar</h3>
+            <label class="x-field x-save" style="max-width: 260px"><span>Status</span>
+              <select id="qStatus"><option value="aberto">Em aberto</option><option value="aprovado">Aprovado</option><option value="recusado">Recusado</option></select>
+            </label>
+            <div class="links">
+              <button type="button" class="btn x-save" id="saveQuote">Salvar orçamento</button>
+              <button type="button" class="btn" id="seeClient">Ver orçamento do cliente</button>
+              <a class="btn" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+              <button type="button" class="btn" id="printBtn">Imprimir / PDF</button>
+              <button type="button" class="btn" id="newQuote">Limpar / Novo orçamento</button>
+              <button type="button" class="btn x-save" id="delQuote" hidden>Excluir orçamento</button>
+            </div>
+            <p class="x-signin">Entre no Hark para salvar orçamentos. Os cálculos funcionam normalmente.</p>
+            <div class="x-confirm" id="newConfirm" hidden></div>
+            <p class="x-msg" id="saveMsg" role="status"></p>
+          </div>
+
+          <div class="x-block">
+            <h3 class="x-h3">Como calcular</h3>
+            <div class="cards">
+              <div>
+                <h3>Área</h3>
+                <p>Largura × altura ÷ 10.000 = m². Uma folha de 120 × 150 cm tem 1,80 m². Multiplique pela quantidade. Peças muito pequenas pagam a área mínima (0,25 m²).</p>
+              </div>
+              <div>
+                <h3>Arredondamento do temperado</h3>
+                <p>A têmpera cobra cada medida arredondada para cima, de 5 em 5 cm. Uma folha de 77 × 118 cm é cobrada como 80 × 120 cm. O app mostra a área real e a área cobrada.</p>
+              </div>
+              <div>
+                <h3>Perda</h3>
+                <p>Vidro comum e laminado são cortados na obra ou na oficina: sobram retalhos e às vezes quebra. Por isso entra 10% a mais. Temperado vem sob medida: perda 0%.</p>
+              </div>
+              <div>
+                <h3>Markup x margem</h3>
+                <p class="quote">Custo R$ 1.000, margem 30% + impostos 6%.</p>
+                <p>Certo: 1.000 ÷ (1 − 0,36) = <b>R$ 1.562,50</b>. Sobram R$ 468,75 de lucro (30%) depois de R$ 93,75 de imposto. Errado: 1.000 + 36% = R$ 1.360. Tirando R$ 81,60 de imposto, o lucro cai para R$ 278,40 (20%).</p>
+              </div>
+              <div>
+                <h3>Por que o temperado não pode ser cortado</h3>
+                <p>A têmpera deixa o vidro sob tensão. Qualquer corte, furo ou lixada depois disso faz ele estourar em pedacinhos. Medidas, furos e recortes vão prontos para a fábrica: confira bem antes de pedir.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="x-dock x-noprint">
+            <div><span>Preço final</span><strong id="dockPrice">R$ 0,00</strong></div>
+            <a href="#totais">Ver totais</a>
+          </div>
+        </section>
+
+        <!-- TAB 2 -->
+        <section class="x-panel" id="tab-cliente" role="tabpanel" hidden>
+          <div class="head x-noprint">
+            <h2>Orçamento do cliente</h2>
+            <p class="head__sub">Sem custos nem margens. Pronto para enviar ou imprimir.</p>
+          </div>
+          <div class="x-doc" id="clientDoc"></div>
+          <div class="links x-noprint">
+            <button type="button" class="btn" id="listBtn2">Gerar lista para o cliente</button>
+            <a class="btn" id="waLink2" href="https://wa.me/" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+            <button type="button" class="btn" id="printBtn2">Imprimir / PDF</button>
+            <button type="button" class="btn" id="backEdit">Voltar para editar</button>
+          </div>
+        </section>
+
+        <!-- TAB 3 -->
+        <section class="x-panel" id="tab-precos" role="tabpanel" hidden>
+          <div class="head">
+            <h2>Tabela de preços</h2>
+            <p class="head__sub">Ajuste uma vez e salve. Vale para todos os orçamentos.</p>
+          </div>
+          <aside class="callout" aria-label="Aviso">
+            <p class="callout__head">Atenção</p>
+            <p class="callout__lead"><strong>Valores de exemplo.</strong> Troque pelos preços do seu fornecedor.</p>
+            <p class="fineprint">Os preços dos vidros são o seu custo por m², não o preço de venda.</p>
+          </aside>
+          <div class="links">
+            <button type="button" class="btn x-save" id="savePrices">Salvar tabela</button>
+            <button type="button" class="btn x-save" id="resetPrices">Restaurar valores padrão</button>
+          </div>
+          <p class="x-signin">Entre no Hark para salvar a tabela de preços. As mudanças valem só nesta visita.</p>
+          <div class="x-confirm" id="resetConfirm" hidden></div>
+          <p class="x-msg" id="priceMsg" role="status"></p>
+
+          <div class="x-block">
+            <h3 class="x-h3">Configurações</h3>
+            <div class="x-grid" id="pCfg"></div>
+          </div>
+          <div class="x-block">
+            <h3 class="x-h3">Vidros: custo por m²</h3>
+            <div class="x-block" id="pGlass"></div>
+            <div class="links"><button type="button" class="btn" id="addGlass">+ Tipo de vidro</button></div>
+            <p class="x-note">Acréscimo das cores sobre o preço do incolor:</p>
+            <div class="x-grid x-grid--3" id="pCores"></div>
+          </div>
+          <div class="x-block">
+            <h3 class="x-h3">Tipos de peça</h3>
+            <div class="x-block" id="pPieces"></div>
+            <div class="links"><button type="button" class="btn" id="addPiece">+ Tipo de peça</button></div>
+          </div>
+          <div class="x-block">
+            <h3 class="x-h3">Acabamentos e serviços</h3>
+            <div class="x-grid x-grid--3" id="pAcab"></div>
+          </div>
+
+          <div class="x-block">
+            <h3 class="x-h3">Características de cada vidro</h3>
+            <div class="cards">
+              <div><h3>Comum (float)</h3><p>Barato e pode ser cortado na obra. Quebra em pedaços cortantes.</p><ul><li>Janelas pequenas, quadros, vitrines internas</li><li>Não usar em portas, box ou guarda-corpo</li></ul></div>
+              <div><h3>Temperado</h3><p>4 a 5× mais resistente. Ao quebrar vira pedacinhos sem corte.</p><ul><li>Box (8 mm), portas (10 mm), janelas (6–8 mm), divisórias</li><li>Não pode ser cortado nem furado depois de temperado: medidas, furos e recortes vão para a têmpera. Tem prazo de fábrica.</li></ul></div>
+              <div><h3>Laminado</h3><p>Duas lâminas com película PVB. Ao quebrar fica preso na película. Segurança, isolamento acústico e filtro UV.</p><ul><li>Obrigatório em guarda-corpo, sacadas, coberturas e áreas acima da cabeça (NBR 7199)</li></ul></div>
+              <div><h3>Temperado laminado</h3><p>Máxima segurança: resistência do temperado com a película do laminado.</p><ul><li>Guarda-corpo, piso de vidro, fachadas</li></ul></div>
+              <div><h3>Espelho</h3><p>Bordas lapidadas ou bisotadas. Fixar com cola própria para espelho ou botões.</p><ul><li>4 mm no comum, 6 mm em peças grandes</li></ul></div>
+              <div><h3>Impresso</h3><p>Mini boreal e canelado: privacidade com passagem de luz.</p><ul><li>Banheiros, portas de armário</li></ul></div>
+              <div><h3>Aramado</h3><p>Tela metálica interna que segura os fragmentos.</p><ul><li>Áreas de incêndio, portas corta-fogo, coberturas industriais</li></ul></div>
+              <div><h3>Refletivo</h3><p>Reduz o calor e dá privacidade durante o dia.</p><ul><li>Fachadas</li></ul></div>
+              <div><h3>Jateado / acidado</h3><p>Fosco, dá privacidade.</p><ul><li>Divisórias, box, portas</li></ul></div>
+              <div><h3>Cores</h3><p>Verde, fumê e bronze reduzem a luz e o calor. Úteis no sol forte de Rio Branco.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4 -->
+        <section class="x-panel" id="tab-salvos" role="tabpanel" hidden>
+          <div class="head">
+            <h2>Orçamentos salvos</h2>
+            <p class="head__sub">Toque em Abrir para editar.</p>
+          </div>
+          <section class="stats">
+            <div class="stat"><span class="stat__fig" id="mAprov">R$ 0,00</span><span class="stat__label" id="mAprovL">Aprovados no mês</span></div>
+            <div class="stat"><span class="stat__fig" id="mAberto">0</span><span class="stat__label">Em aberto</span></div>
+            <div class="stat"><span class="stat__fig" id="mTotal">0</span><span class="stat__label">Orçamentos</span></div>
+          </section>
+          <div class="x-seg" id="filter">
+            <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+            <button type="button" data-f="aberto" aria-pressed="false">Em aberto</button>
+            <button type="button" data-f="aprovado" aria-pressed="false">Aprovado</button>
+            <button type="button" data-f="recusado" aria-pressed="false">Recusado</button>
+          </div>
+          <p class="x-signin">Entre no Hark para salvar, duplicar e excluir orçamentos.</p>
+          <p class="x-msg" id="listMsg" role="status"></p>
+          <ul class="checklist" id="quoteList"></ul>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <p>Valores calculados pelo app. Confira as medidas na obra antes de pedir o temperado.</p>
+        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"><span class="hark-mark"></span><span>built by hark</span></a>
+      </footer>
+    </div>
+
+    <div class="x-modal" id="listModal" hidden>
+      <div class="x-modal__box" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+        <div class="x-noprint">
+          <h2 id="listTitle">Lista para o cliente</h2>
+          <p class="fineprint">Só os preços finais de cada peça. Sem custos, margem ou impostos.</p>
+        </div>
+        <div class="x-block" id="listBody"></div>
+        <div class="links x-noprint">
+          <button type="button" class="btn" id="listCopy">Copiar lista</button>
+          <a class="btn" id="listWa" href="https://wa.me/" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+          <button type="button" class="btn" id="listPrint">Imprimir / PDF</button>
+          <button type="button" class="btn" id="listClose">Fechar</button>
+        </div>
+        <p class="x-msg x-noprint" id="listNote" role="status"></p>
+        <label class="x-field x-noprint" id="listBoxWrap" hidden><span>Texto da lista: selecione tudo e copie</span><textarea id="listBox" readonly></textarea></label>
+      </div>
+    </div>
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var doc = document;
+        function $(id) { return doc.getElementById(id); }
+        function h(tag, attrs, kids) {
+          var e = doc.createElement(tag), k, v;
+          (kids || []).forEach(function (c) {
+            if (c == null || c === false) return;
+            e.appendChild(typeof c === "object" ? c : doc.createTextNode(String(c)));
+          });
+          for (k in attrs || {}) {
+            v = attrs[k];
+            if (v == null || v === false) continue;
+            if (k === "class") e.className = v;
+            else if (k === "text") e.textContent = v;
+            else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), v);
+            else if (k === "value") e.value = v;
+            else if (k === "checked") e.checked = !!v;
+            else e.setAttribute(k, v === true ? "" : v);
+          }
+          return e;
+        }
+        function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+        function clone(o) { return JSON.parse(JSON.stringify(o)); }
+        function num(s) {
+          if (typeof s === "number") return s;
+          s = String(s == null ? "" : s).trim().replace(/\s/g, "").replace(/^R\$/, "");
+          if (!s) return NaN;
+          if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+          return parseFloat(s);
+        }
+        function n0(v) { v = num(v); return isFinite(v) ? v : 0; }
+        function fmtIn(v) { if (v == null || v === "") return ""; if (typeof v === "number") return isFinite(v) ? String(v).replace(".", ",") : ""; return String(v); }
+        var BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+        function brl(v) { return BRL.format(isFinite(v) ? v : 0).replace(/\u00a0/g, " "); }
+        function dec(v, d) { d = d == null ? 2 : d; return (isFinite(v) ? v : 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+        function cm(v) { return (Math.round(v * 10) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 }); }
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function fmtDate(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+        function addDays(iso, n) { var p = String(iso).split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
+        function uid(p) { return p + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+        var STATUS = { aberto: "Em aberto", aprovado: "Aprovado", recusado: "Recusado" };
+        var CORES = [["incolor", "Incolor"], ["verde", "Verde"], ["fume", "Fumê"], ["bronze", "Bronze"]];
+        function G(id, name, o, th) { return { id: id, name: name, temp: !!o.temp, cor: !!o.cor, thick: th.map(function (t) { return { t: t[0], p: t[1] }; }) }; }
+        function P(id, name, glass, thick, folhas, correr, regra, acab) {
+          return { id: id, name: name, glass: glass, thick: thick, folhas: folhas, correr: correr, regra: regra, acab: acab || "" };
+        }
+        function cleanPiece(p) {
+          var o = Object.assign({}, p);
+          ["kit", "kitUn", "kitDesc", "mo", "moUn", "moMin", "inst"].forEach(function (k) { delete o[k]; });
+          return o;
+        }
+        var DEFAULTS = {
+          glasses: [
+            G("comum", "Comum (float)", { cor: true }, [["3 mm", 70], ["4 mm", 85], ["5 mm", 105], ["6 mm", 125], ["8 mm", 170]]),
+            G("temperado", "Temperado", { cor: true, temp: true }, [["6 mm", 190], ["8 mm", 230], ["10 mm", 290]]),
+            G("laminado", "Laminado", { cor: true }, [["3+3 (6 mm)", 250], ["4+4 (8 mm)", 310], ["5+5 (10 mm)", 380]]),
+            G("templam", "Temperado laminado", { cor: true, temp: true }, [["4+4 (8 mm)", 420], ["5+5 (10 mm)", 500]]),
+            G("espelho", "Espelho prata", {}, [["3 mm", 120], ["4 mm", 145], ["6 mm", 210]]),
+            G("impresso", "Mini boreal / canelado", {}, [["4 mm", 110]]),
+            G("aramado", "Aramado", {}, [["6 mm", 230]]),
+            G("refletivo", "Refletivo", {}, [["4 mm", 160], ["6 mm", 210]]),
+            G("jateado", "Jateado / acidado", {}, [["4 mm", 190]]),
+            G("jateadotemp", "Jateado temperado", { temp: true }, [["8 mm", 290]])
+          ],
+          cores: { verde: 15, fume: 20, bronze: 20 },
+          pieces: [
+            P("jc2", "Janela de correr 2 folhas", "temperado", "8 mm", 2, true, "janela"),
+            P("jc4", "Janela de correr 4 folhas", "temperado", "8 mm", 4, true, "janela"),
+            P("basc", "Janela basculante / maxim-ar", "temperado", "6 mm", 1, false, "janela"),
+            P("porta", "Porta de abrir (pivotante)", "temperado", "10 mm", 1, false, "porta"),
+            P("portac", "Porta de correr", "temperado", "10 mm", 2, true, "porta"),
+            P("boxf", "Box de banheiro frontal", "temperado", "8 mm", 2, true, "box"),
+            P("boxc", "Box de canto", "temperado", "8 mm", 4, true, "box"),
+            P("boxt", "Box até o teto", "temperado", "8 mm", 2, true, "box"),
+            P("espelho", "Espelho", "espelho", "4 mm", 1, false, "espelho", "bisote"),
+            P("tampo", "Tampo de mesa", "temperado", "8 mm", 1, false, "", "lapidacao"),
+            P("prat", "Prateleira de vidro", "comum", "6 mm", 1, false, "", "lapidacao"),
+            P("guarda", "Guarda-corpo", "laminado", "5+5 (10 mm)", 1, false, "guarda"),
+            P("div", "Divisória / Fixo", "temperado", "8 mm", 1, false, ""),
+            P("vitrine", "Vitrine / Balcão", "temperado", "8 mm", 1, false, ""),
+            P("fachada", "Fachada / Pele de vidro", "laminado", "4+4 (8 mm)", 1, false, "fachada"),
+            P("cob", "Cobertura de vidro", "laminado", "4+4 (8 mm)", 1, false, "cobertura"),
+            P("avulsa", "Peça avulsa (só o vidro)", "comum", "4 mm", 1, false, "")
+          ],
+          acab: { lapidacao: 12, bisote: 25, furo: 15, recorte: 30, jateamento: 60, pelicula: 80, deslocamento: 0, curvo: 20, led: 90, moldura: 60 },
+          cfg: {
+            nome: "Minha Vidraçaria", fone: "", cnpj: "", cidade: "Rio Branco – AC",
+            impostos: 6, comissao: 0, margem: 30, perdaComum: 10, perdaTemp: 0, arred: 5, areaMin: 0.25, transpasse: 5,
+            prazo: "7 a 10 dias úteis", validade: 7, garantia: "90 dias", arredPreco: false
+          }
+        };
+
+        var prices = clone(DEFAULTS), quotes = [], anon = false, remote = false, Q = null, filter = "todos", pricesDirty = false;
+
+        function mergePrices(p) {
+          var d = clone(DEFAULTS);
+          if (!p || typeof p !== "object") return d;
+          return {
+            glasses: Array.isArray(p.glasses) && p.glasses.length ? p.glasses : d.glasses,
+            pieces: Array.isArray(p.pieces) && p.pieces.length ? p.pieces.map(cleanPiece) : d.pieces,
+            cores: Object.assign(d.cores, p.cores || {}),
+            acab: Object.assign(d.acab, p.acab || {}),
+            cfg: Object.assign(d.cfg, p.cfg || {})
+          };
+        }
+        function findGlass(id) { return prices.glasses.filter(function (g) { return g.id === id; })[0]; }
+        // espessura digitada livremente (ex. "8", "5,5"); casa com a tabela pelo texto ou pelos mm
+        function thickMm(s) {
+          s = String(s == null ? "" : s);
+          var m = /\(\s*(\d+(?:[.,]\d+)?)\s*mm\s*\)/i.exec(s) || /(\d+(?:[.,]\d+)?)/.exec(s);
+          return m ? parseFloat(m[1].replace(",", ".")) : 0;
+        }
+        function findThick(g, t) {
+          if (!g || t == null || String(t).trim() === "") return null;
+          var s = String(t).trim(), ex = g.thick.filter(function (x) { return x.t === s; })[0];
+          if (ex) return ex;
+          if (/\+/.test(s)) return null;
+          var mm = thickMm(s);
+          return mm > 0 ? g.thick.filter(function (x) { return Math.abs(thickMm(x.t) - mm) < 1e-9; })[0] || null : null;
+        }
+        function thickLabel(t) {
+          var s = String(t == null ? "" : t).trim();
+          if (!s) return "";
+          return /mm/i.test(s) ? s : s + " mm";
+        }
+        function findPiece(id) { return prices.pieces.filter(function (p) { return p.id === id; })[0]; }
+
+        // ---------- storage: Hark backend, or this device when the page is opened outside Hark ----------
+        var LS = {
+          get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+          set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
+        };
+        function localData() { return { prices: LS.get("orcvid-prices"), quotes: LS.get("orcvid-quotes") || [], anonymous: false }; }
+        function localRun(action, input) {
+          var qs = LS.get("orcvid-quotes") || [];
+          if (action === "save_prices") LS.set("orcvid-prices", input.prices);
+          if (action === "reset_prices") LS.set("orcvid-prices", null);
+          if (action === "save_quote") {
+            var q = clone(input.quote); q.id = input.id;
+            qs = qs.filter(function (x) { return x.id !== input.id; }); qs.unshift(q);
+          }
+          if (action === "set_status") qs.forEach(function (x) { if (x.id === input.id) x.status = input.status; });
+          if (action === "delete_quote") qs = qs.filter(function (x) { return x.id !== input.id; });
+          LS.set("orcvid-quotes", qs);
+          return Promise.resolve({ outcome: "saved", data: localData() });
+        }
+        function errText(e) {
+          var c = e && e.code;
+          return ({
+            not_viewer: "Você pode ver esta página, mas não alterar.",
+            sign_in: "Entre no Hark para salvar.",
+            rate_limited: "Muitas alterações seguidas. Tente de novo em instantes.",
+            daily_limit: "Esta página atingiu o limite de hoje.",
+            timeout: "A conexão demorou demais. Tente de novo."
+          })[c] || "Não foi possível salvar agora. Tente de novo.";
+        }
+        function say(el, text, bad) { if (!el) return; el.textContent = text || ""; el.classList.toggle("is-bad", !!bad); }
+        function api(action, input, btn, ok, out) {
+          if (remote && anon) { say(out, "Entre no Hark para salvar.", true); return Promise.resolve(false); }
+          if (btn) btn.disabled = true;
+          var p = remote ? window.Hark.app.run(action, input) : localRun(action, input);
+          return p.then(function (res) {
+            if (res && res.outcome === "saved") {
+              if (action === "save_prices" || action === "reset_prices") pricesDirty = false;
+              applyData(res.data); if (ok) say(out, ok); return true;
+            }
+            say(out, (res && res.refusal) || "Não foi possível salvar.", true); return false;
+          }).catch(function (e) {
+            say(out, errText(e), true);
+            if (remote) window.Hark.app.load().then(function (r) { if (r && r.outcome === "saved") applyData(r.data); }).catch(function () {});
+            return false;
+          }).then(function (v) { if (btn) btn.disabled = false; return v; });
+        }
+        function applyData(d) {
+          d = d || {};
+          if (!pricesDirty) prices = mergePrices(d.prices);
+          quotes = Array.isArray(d.quotes) ? d.quotes : [];
+          anon = !!d.anonymous;
+          doc.body.classList.toggle("x-anon", remote && anon);
+          renderPrices(); renderItems(); renderSaved(); update();
+        }
+
+        // ---------- quote and items ----------
+        function newItem(pid) {
+          var it = { uid: uid("i"), piece: pid, glass: "", thick: "", cor: "incolor", w: "", h: "", qty: "1", folhas: "1", correr: false,
+            transpasse: fmtIn(prices.cfg.transpasse), lap: false, bis: false, furos: "0", recortes: "0", jat: false, pel: false, alu: "natural", led: false, mold: false };
+          applyPiece(it);
+          return it;
+        }
+        function applyPiece(it) {
+          var p = findPiece(it.piece); if (!p) return;
+          it.glass = p.glass; it.thick = p.thick; it.pm2 = "";
+          var g = findGlass(p.glass);
+          if (g && !findThick(g, it.thick)) it.thick = g.thick[0] ? g.thick[0].t : "";
+          if (!g || !g.cor) it.cor = "incolor";
+          it.folhas = String(p.folhas || 1); it.correr = !!p.correr;
+          it.lap = p.acab === "lapidacao"; it.bis = p.acab === "bisote";
+        }
+        function newQuote() {
+          var c = prices.cfg;
+          return { id: uid("q"), data: today(), status: "aberto", cliente: { nome: "", fone: "", end: "", obs: "" },
+            itens: [newItem(prices.pieces[0].id)],
+            order: { desloc: fmtIn(prices.acab.deslocamento), outros: "0", impostos: fmtIn(c.impostos), comissao: fmtIn(c.comissao), margem: fmtIn(c.margem),
+              metodo: "margem", arred: !!c.arredPreco, desconto: "0", parcelas: "1", juros: "0" } };
+        }
+        function rules(it, p, g) {
+          var w = [], mm = thickMm(it.thick), regra = p && p.regra;
+          if (!g) return w;
+          var lam = g.id === "laminado" || g.id === "templam";
+          if (regra === "box" && !(g.temp && g.id !== "templam" && mm === 8)) w.push("Box deve ser temperado 8 mm.");
+          if (regra === "porta" && !(g.temp && mm === 10)) w.push("Porta de vidro: temperado 10 mm.");
+          if (regra === "guarda" && !lam) w.push("Guarda-corpo exige vidro laminado ou temperado laminado (NBR 7199).");
+          if (regra === "cobertura" && !lam) w.push("Cobertura de vidro exige laminado ou temperado laminado (NBR 7199).");
+          if (regra === "fachada" && !(lam || g.id === "refletivo")) w.push("Fachada: use laminado ou refletivo.");
+          if (regra === "janela" && g.id === "comum") w.push("Vidro comum quebra em pedaços cortantes. Em janelas, prefira temperado.");
+          if (regra === "espelho" && g.id !== "espelho") w.push("Para espelho, escolha o vidro Espelho prata.");
+          if (it.bis && g.id !== "espelho") w.push("Bisotê é usado em espelhos.");
+          return w;
+        }
+        function calcItem(it) {
+          var cfg = prices.cfg, A = prices.acab;
+          var p = findPiece(it.piece), g = findGlass(it.glass), t = findThick(g, it.thick);
+          var r = { ok: false, warns: rules(it, p, g), notes: [], sub: 0, areaReal: 0 };
+          var W = num(it.w), H = num(it.h), q = num(it.qty), f = Math.round(num(it.folhas));
+          r.badW = !(W > 0); r.badH = !(H > 0);
+          var hasPm2 = it.pm2 != null && String(it.pm2).trim() !== "" && num(it.pm2) >= 0;
+          if (!g) { r.err = "Escolha o tipo de vidro."; return r; }
+          if (!(thickMm(it.thick) > 0)) { r.err = "Escolha a espessura."; return r; }
+          if (!t && !hasPm2) { r.err = "Espessura " + thickLabel(it.thick) + " não está na tabela de " + g.name + ": digite o valor do m²."; r.needPm2 = true; return r; }
+          if (r.badW || r.badH) { r.err = "Informe largura e altura maiores que zero."; return r; }
+          if (!(q >= 1) || q % 1) { r.err = "A quantidade deve ser um número inteiro, 1 ou mais."; r.badQ = true; return r; }
+          if (!(f >= 1)) { r.err = "O número de folhas deve ser 1 ou mais."; r.badF = true; return r; }
+          var tp = it.correr && f > 1 ? Math.max(0, n0(it.transpasse)) : 0;
+          var sw = (W + tp * (f - 1)) / f, sh = H, n = f * q;
+          var step = g.temp ? Math.max(1, n0(cfg.arred)) : 0;
+          var bw = step ? Math.ceil(sw / step - 1e-9) * step : sw, bh = step ? Math.ceil(sh / step - 1e-9) * step : sh;
+          var minA = Math.max(0, n0(cfg.areaMin)), rawBill = bw * bh / 10000, sheetBill = Math.max(rawBill, minA);
+          r.sheet = { w: sw, h: sh, bw: bw, bh: bh, n: n, f: f, tp: tp };
+          r.areaReal = sw * sh / 10000 * n;
+          r.areaBill = sheetBill * n;
+          r.minApplied = sheetBill > rawBill + 1e-9;
+          r.perim = 2 * (sw + sh) / 100 * n;
+          var isM = isMirror(p), sg = isM && it.shape ? shapeGeo(it.shape, sw, sh) : null;
+          if (sg) { r.shape = sg; r.areaReal = sg.area / 10000 * n; r.perim = sg.perim / 100 * n; r.curva = sg.curved / 100 * n; }
+          r.corPct = g.cor && it.cor !== "incolor" ? n0(prices.cores[it.cor]) : 0;
+          r.custom = hasPm2 && (!t || Math.abs(num(it.pm2) - n0(t.p)) > 1e-9);
+          r.m2 = (hasPm2 ? num(it.pm2) : n0(t.p)) * (1 + r.corPct / 100);
+          r.perda = g.temp ? n0(cfg.perdaTemp) : n0(cfg.perdaComum);
+          r.vidro = r.areaBill * r.m2 * (1 + r.perda / 100);
+          r.acabList = [];
+          function ac(on, label, v) { if (on && v > 0) r.acabList.push([label, v]); }
+          ac(it.lap, "Lapidação " + dec(r.perim) + " m", r.perim * n0(A.lapidacao));
+          ac(it.bis, "Bisotê " + dec(r.perim) + " m", r.perim * n0(A.bisote));
+          ac(n0(it.furos) > 0, Math.round(n0(it.furos)) + " furo(s)", Math.round(n0(it.furos)) * n0(A.furo));
+          ac(n0(it.recortes) > 0, Math.round(n0(it.recortes)) + " recorte(s)", Math.round(n0(it.recortes)) * n0(A.recorte));
+          ac(it.jat, "Jateamento " + dec(r.areaReal) + " m²", r.areaReal * n0(A.jateamento));
+          ac(it.pel, "Película " + dec(r.areaReal) + " m²", r.areaReal * n0(A.pelicula));
+          ac(r.curva > 0, "Corte curvo/formato especial " + dec(r.curva) + " m", (r.curva || 0) * n0(A.curvo));
+          ac(isM && it.led, "LED traseiro " + dec(r.perim) + " m", r.perim * n0(A.led));
+          ac(isM && it.mold, "Moldura " + dec(r.perim) + " m", r.perim * n0(A.moldura));
+          r.acab = r.acabList.reduce(function (s, a) { return s + a[1]; }, 0);
+          r.sub = r.vidro + r.acab;
+          if (g.temp) r.notes.push("Temperado é feito sob medida e não pode ser cortado depois da têmpera: perda " + dec(r.perda, 0) + "%." + (n0(it.furos) + n0(it.recortes) > 0 ? " Furos e recortes vão marcados para a têmpera." : ""));
+          if ((n0(it.furos) < 0) || (n0(it.recortes) < 0)) r.warns.push("Furos e recortes não podem ser negativos.");
+          r.ok = true;
+          return r;
+        }
+        function calcOrder() {
+          var o = Q.order, items = Q.itens.map(calcItem);
+          var soma = items.reduce(function (s, r) { return s + (r.ok ? r.sub : 0); }, 0);
+          var desloc = Math.max(0, n0(o.desloc)), outros = Math.max(0, n0(o.outros));
+          var custo = soma + desloc + outros;
+          var imp = n0(o.impostos), com = n0(o.comissao), mar = n0(o.margem), pct = imp + com + mar;
+          var R = { items: items, soma: soma, desloc: desloc, outros: outros, custo: custo, imp: imp, com: com, mar: mar, pct: pct };
+          var byMargin = pct < 100 ? custo / (1 - pct / 100) : 0, byMarkup = custo * (1 + pct / 100);
+          R.pctBad = o.metodo !== "markup" && pct >= 100;
+          R.bruto = o.metodo === "markup" ? byMarkup : byMargin;
+          R.alt = o.metodo === "markup" ? byMargin : byMarkup;
+          R.preco = o.arred ? Math.round(R.bruto / 5) * 5 : Math.round(R.bruto * 100) / 100;
+          R.impR = R.preco * imp / 100; R.comR = R.preco * com / 100;
+          R.lucro = R.preco - custo - R.impR - R.comR;
+          R.area = items.reduce(function (s, r) { return s + (r.ok ? r.areaReal : 0); }, 0);
+          R.porM2 = R.area > 0 ? R.preco / R.area : 0;
+          R.desc = Math.min(100, Math.max(0, n0(o.desconto)));
+          R.avista = R.preco * (1 - R.desc / 100);
+          R.n = Math.max(1, Math.round(n0(o.parcelas)) || 1);
+          R.juros = Math.max(0, n0(o.juros));
+          var i = R.juros / 100;
+          R.parcela = i > 0 ? R.preco * i / (1 - Math.pow(1 + i, -R.n)) : R.preco / R.n;
+          R.totalParc = R.parcela * R.n;
+          var acc = 0, lastOk = -1;
+          items.forEach(function (r, k) { if (r.ok) lastOk = k; });
+          R.itemPrice = items.map(function (r, k) {
+            if (!r.ok || soma <= 0) return 0;
+            if (k === lastOk) return Math.round((R.preco - acc) * 100) / 100;
+            var v = Math.round(R.preco * r.sub / soma * 100) / 100; acc += v; return v;
+          });
+          return R;
+        }
+
+        // ---------- form pieces ----------
+        function field(label, control, cls) { return h("label", { class: "x-field " + (cls || "") }, [h("span", null, [label]), control]); }
+        function check(label, on, onchange) { return h("label", { class: "x-check" }, [h("input", { type: "checkbox", checked: on, onchange: onchange }), h("span", null, [label])]); }
+        function sel(opts, value, onchange) { return h("select", { value: value, onchange: onchange }, opts.map(function (o) { return h("option", { value: o[0] }, [o[1]]); })); }
+        function txt(value, oninput, mode, extra) { return h("input", Object.assign({ type: "text", inputmode: mode || "decimal", autocomplete: "off", value: fmtIn(value), oninput: oninput }, extra || {})); }
+
+        function itemCard(it, idx) {
+          var p = findPiece(it.piece), g = findGlass(it.glass);
+          var card = h("article", { class: "x-card", "data-uid": it.uid });
+          function set(k, rerender) { return function (e) { it[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (rerender) redrawCard(it); update(); }; }
+          var pieceOpts = prices.pieces.map(function (x) { return [x.id, x.name]; });
+          if (!p) pieceOpts.unshift([it.piece, "(tipo removido)"]);
+          var glassOpts = prices.glasses.map(function (x) { return [x.id, x.name]; });
+          if (!g) glassOpts.unshift([it.glass, "(escolha)"]);
+          var head = h("div", { class: "x-card__head" }, [
+            h("h3", null, ["Peça " + (idx + 1)]),
+            Q.itens.length > 1 ? h("button", { type: "button", class: "btn", onclick: function () { Q.itens = Q.itens.filter(function (x) { return x !== it; }); renderItems(); update(); } }, ["Remover"]) : null
+          ]);
+          function hasPm2() { return it.pm2 != null && String(it.pm2).trim() !== ""; }
+          function tabRow() { return g ? findThick(g, it.thick) : null; }
+          // espessura: só seleção; o valor do m² fica num campo próprio, salvo com a peça
+          if (g) {
+            var t0 = tabRow();
+            if (t0) it.thick = t0.t;
+            else if (String(it.thick || "").trim() === "" && g.thick[0]) { it.thick = g.thick[0].t; t0 = g.thick[0]; }
+            if (t0 && !hasPm2()) it.pm2 = fmtIn(n0(t0.p));
+          }
+          var restore = h("button", { type: "button", class: "x-restore", hidden: true, onclick: function () { var t = tabRow(); it.pm2 = t ? fmtIn(n0(t.p)) : ""; syncPrice(); update(); } });
+          var pmInput = txt(hasPm2() ? it.pm2 : "", function (e) {
+            it.pm2 = e.target.value;
+            syncPrice(true);
+            update();
+          }, "decimal", { "data-k": "pm2" });
+          var pmHint = h("small", { class: "x-hint" }, ["Digite o valor do m²"]);
+          var priceField = g ? h("label", { class: "x-field" }, [h("span", null, ["Valor do m² (R$)"]), pmInput, pmHint]) : null;
+          var thOpts = g ? g.thick.map(function (x) { return [x.t, thickLabel(x.t)]; }) : [];
+          if (g && !tabRow() && String(it.thick || "").trim() !== "") thOpts.push([it.thick, thickLabel(it.thick) + " (fora da tabela)"]);
+          var thSel = g ? sel(thOpts, it.thick, function (e) {
+            it.thick = e.target.value;
+            var t = tabRow();
+            if (t) it.pm2 = fmtIn(n0(t.p));
+            syncPrice(); update();
+          }) : null;
+          if (thSel) thSel.setAttribute("data-k", "thick");
+          function syncPrice(typing) {
+            if (!g) return;
+            var t = tabRow(), tabP = t ? n0(t.p) : 0, custom = hasPm2() && (!t || Math.abs(num(it.pm2) - tabP) > 1e-9);
+            if (!typing) pmInput.value = hasPm2() ? fmtIn(it.pm2) : (t ? fmtIn(tabP) : "");
+            pmInput.placeholder = t ? fmtIn(tabP) : "digite o valor do m²";
+            pmHint.hidden = !!t || (hasPm2() && num(it.pm2) >= 0);
+            priceField.classList.toggle("is-bad", (hasPm2() && !(num(it.pm2) >= 0)) || (!t && !hasPm2()));
+            restore.hidden = !(t && custom);
+            restore.textContent = t ? "Restaurar preço da tabela (" + brl(tabP) + ")" : "";
+          }
+          var thField = g ? field("Espessura", thSel) : null;
+          var showFolhas = it.correr || n0(it.folhas) > 1 || (p && p.folhas > 1);
+          card.appendChild(head);
+          card.appendChild(field("Tipo de peça", sel(pieceOpts, it.piece, function (e) { it.piece = e.target.value; applyPiece(it); redrawCard(it); update(); })));
+          card.appendChild(h("div", { class: "x-grid" }, [
+            field("Tipo de vidro", sel(glassOpts, it.glass, function (e) {
+              it.glass = e.target.value; it.pm2 = ""; var ng = findGlass(it.glass);
+              if (ng && !findThick(ng, it.thick)) it.thick = ng.thick[0] ? ng.thick[0].t : "";
+              if (!ng || !ng.cor) it.cor = "incolor";
+              redrawCard(it); update();
+            })),
+            thField,
+            priceField,
+            g && g.cor ? field("Cor", sel(CORES.map(function (c) { return [c[0], c[1] + (c[0] === "incolor" ? "" : " +" + dec(n0(prices.cores[c[0]]), 0) + "%")]; }), it.cor, set("cor"))) : null
+          ]));
+          if (g) { card.appendChild(restore); syncPrice(); }
+          card.appendChild(h("div", { class: "x-grid x-grid--2" }, [
+            field("Largura (cm)", txt(it.w, set("w"), "decimal", { "data-k": "w", placeholder: "ex. 150" })),
+            field("Altura (cm)", txt(it.h, set("h"), "decimal", { "data-k": "h", placeholder: "ex. 120" }))
+          ]));
+          card.appendChild(h("div", { class: "x-grid x-grid--3" }, [
+            field("Quantidade", txt(it.qty, set("qty"), "numeric", { "data-k": "qty" })),
+            showFolhas ? field("Folhas", txt(it.folhas, set("folhas"), "numeric", { "data-k": "folhas" })) : null,
+            it.correr ? field("Transpasse (cm)", txt(it.transpasse, set("transpasse"))) : null
+          ]));
+          if (showFolhas) card.appendChild(h("div", { class: "x-checks" }, [
+            check("Folhas de correr (com transpasse)", it.correr, set("correr", true))
+          ]));
+          card.appendChild(h("p", { class: "x-note" }, ["Acabamentos"]));
+          card.appendChild(h("div", { class: "x-checks" }, [
+            check("Lapidação (" + brl(n0(prices.acab.lapidacao)) + "/m)", it.lap, set("lap")),
+            check("Bisotê (" + brl(n0(prices.acab.bisote)) + "/m)", it.bis, set("bis")),
+            check("Jateamento (" + brl(n0(prices.acab.jateamento)) + "/m²)", it.jat, set("jat")),
+            check("Película (" + brl(n0(prices.acab.pelicula)) + "/m²)", it.pel, set("pel"))
+          ]));
+          card.appendChild(h("div", { class: "x-grid x-grid--2" }, [
+            field("Furos (total, " + brl(n0(prices.acab.furo)) + " cada)", txt(it.furos, set("furos"), "numeric")),
+            field("Recortes (total, " + brl(n0(prices.acab.recorte)) + " cada)", txt(it.recortes, set("recortes"), "numeric"))
+          ]));
+          var st = dstate(it), slot = h("div", { "data-drawslot": "1" });
+          if (isMirror(p)) {
+            card.appendChild(h("div", { class: "x-checks" }, [
+              check("LED / iluminação traseira (" + brl(n0(prices.acab.led)) + "/m de perímetro)", it.led, set("led")),
+              check("Moldura (" + brl(n0(prices.acab.moldura)) + "/m de perímetro)", it.mold, set("mold"))
+            ]));
+            var sks = h("div", { "data-skslot": "1" });
+            card.appendChild(h("p", { class: "x-note" }, [it.shape ? "Formato: " + shapeLabel(it) : "Formato: retangular (padrão)"]));
+            card.appendChild(h("div", { class: "links" }, [h("button", { type: "button", class: "btn", "aria-expanded": String(!!st.sk), onclick: function () { st.sk = !st.sk; redrawCard(it); update(); } }, [st.sk ? "Fechar desenho do formato" : "Desenhar formato"])]));
+            if (st.sk) { sks.appendChild(sketchPanel(it)); card.appendChild(sks); }
+          }
+          card.appendChild(h("div", { class: "links" }, [h("button", { type: "button", class: "btn", "aria-expanded": String(st.open), onclick: function (e) {
+            st.open = !st.open; if (!st.open) { st.anim = false; st.spin = false; }
+            e.currentTarget.textContent = st.open ? "Fechar desenho" : "Ver desenho"; e.currentTarget.setAttribute("aria-expanded", String(st.open));
+            fillSlot(it, slot);
+          } }, [st.open ? "Fechar desenho" : "Ver desenho"])]));
+          card.appendChild(slot);
+          if (st.open) slot.appendChild(drawPanel(it));
+          card.appendChild(h("div", { class: "x-block", "data-res": "1" }));
+          return card;
+        }
+        function redrawCard(it) {
+          var old = $("items").querySelector('[data-uid="' + it.uid + '"]');
+          if (old) old.parentNode.replaceChild(itemCard(it, Q.itens.indexOf(it)), old);
+        }
+        function renderItems() {
+          if (!Q) return;
+          var box = $("items"); clear(box);
+          Q.itens.forEach(function (it, i) { box.appendChild(itemCard(it, i)); });
+        }
+        function row(dt, small, dd, total) {
+          return h("div", { class: "row" + (total ? " row--total" : "") }, [h("dt", null, [dt, small ? h("small", null, [small]) : null]), h("dd", null, [dd])]);
+        }
+        function drawResult(box, it, r) {
+          clear(box);
+          r.warns.forEach(function (w) { box.appendChild(h("p", { class: "x-warn" }, [w])); });
+          if (!r.ok) { box.appendChild(h("p", { class: "x-warn" }, [r.err])); return; }
+          var s = r.sheet, g = findGlass(it.glass);
+          var sheetTxt = (s.f > 1 ? s.f + " folhas de " : "Folha de ") + cm(s.w) + " × " + cm(s.h) + " cm" +
+            (s.tp ? " (transpasse " + cm(s.tp) + " cm por junção)" : "") + " · " + s.n + " vidro(s) no total";
+          box.appendChild(h("p", { class: "x-note" }, [sheetTxt]));
+          if (g && g.temp && (s.bw !== s.w || s.bh !== s.h)) box.appendChild(h("p", { class: "x-note" }, ["Medida de cobrança por folha: " + cm(s.bw) + " × " + cm(s.bh) + " cm"]));
+          r.notes.forEach(function (n) { box.appendChild(h("p", { class: "x-note" }, [n])); });
+          var dl = h("dl");
+          dl.appendChild(row("Área real", null, dec(r.areaReal, 3) + " m²"));
+          dl.appendChild(row("Área cobrada", (g && g.temp ? "arredondada a " + n0(prices.cfg.arred) + " cm" : "") + (r.minApplied ? (g && g.temp ? " · " : "") + "mínimo " + dec(n0(prices.cfg.areaMin)) + " m² por folha" : ""), dec(r.areaBill, 3) + " m²"));
+          if (r.shape) box.appendChild(h("p", { class: "x-note" }, ["Formato " + SHN[r.shape.type] + ": área cobrada = retângulo de corte " + cm(s.w) + " × " + cm(s.h) + " cm (chapa usada)."]));
+          dl.appendChild(row("Perímetro", r.shape ? "real do formato, para lapidação, bisotê, LED e moldura" + (r.curva ? " · " + dec(r.curva) + " m em curva" : "") : "para lapidação e bisotê", dec(r.perim) + " m"));
+          dl.appendChild(row("Vidro", brl(r.m2) + "/m²" + (r.custom ? " (preço digitado)" : "") + (r.corPct ? " (cor +" + dec(r.corPct, 0) + "%)" : "") + " × " + dec(r.areaBill, 3) + " m² + perda " + dec(r.perda, 0) + "%", brl(r.vidro)));
+          if (r.acab) dl.appendChild(row("Acabamentos", r.acabList.map(function (a) { return a[0]; }).join(" · "), brl(r.acab)));
+          dl.appendChild(row("Custo do item", null, brl(r.sub), true));
+          box.appendChild(h("div", { class: "breakdown" }, [dl]));
+        }
+
+        // ---------- desenho ----------
+        var SVGNS = "http://www.w3.org/2000/svg", FONT = "Geist, Arial, sans-serif", gidN = 0, DS = {};
+        function S(tag, a, kids) {
+          var e = doc.createElementNS(SVGNS, tag), k;
+          for (k in a || {}) if (a[k] != null) e.setAttribute(k, typeof a[k] === "number" ? +a[k].toFixed(2) : a[k]);
+          (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "object" ? c : doc.createTextNode(String(c))); });
+          return e;
+        }
+        var KIND = { jc2: "janela", jc4: "janela", basc: "basc", porta: "porta", portac: "portac", boxf: "box", boxc: "boxc", boxt: "boxt", espelho: "espelho", tampo: "tampo", prat: "prat", guarda: "guarda", div: "div", vitrine: "vitrine", fachada: "fachada", cob: "cob", avulsa: "avulsa" };
+        var REGRA_KIND = { janela: "janela", porta: "porta", box: "box", espelho: "espelho", guarda: "guarda", fachada: "fachada", cobertura: "cob" };
+        var CTX = { janela: "window", basc: "window", porta: "door", portac: "door", box: "bath", boxc: "bath", boxt: "bath", espelho: "bath", guarda: "balcony", fachada: "facade" };
+        var ALU = [["natural", "Natural", "#a9afb5"], ["preto", "Preto", "#2a2a2a"], ["branco", "Branco", "#f4f4f1"], ["bronze", "Bronze", "#6e4b2e"]];
+        var TINT = { incolor: "rgba(150,200,212,.36)", verde: "rgba(70,160,120,.46)", fume: "rgba(50,54,58,.58)", bronze: "rgba(150,98,52,.5)" };
+        var FRAMED = { janela: 1, basc: 1, box: 1, boxc: 1, boxt: 1, portac: 1, div: 1 };
+        var PLAN = { tampo: 75, prat: 0, cob: 240 };
+        var ROLE = { fixa: "Fixa", movel: "Móvel", porta: "Porta", basc: "Basculante" };
+        function dstate(it) { return DS[it.uid] || (DS[it.uid] = { open: false, view: "tec", rx: -14, ry: -30, t: 0, ph: 0, anim: false, spin: false }); }
+        function aluOf(it) { return ALU.filter(function (a) { return a[0] === it.alu; })[0] || ALU[0]; }
+        function model(it) {
+          var p = findPiece(it.piece), g = findGlass(it.glass);
+          var W = num(it.w), H = num(it.h), f = Math.max(1, Math.round(num(it.folhas)) || 1);
+          if (!(W > 0 && H > 0)) return null;
+          var kind = (p && (KIND[p.id] || REGRA_KIND[p.regra])) || (it.correr ? "janela" : "avulsa");
+          if (kind === "porta" && it.correr && f > 1) kind = "portac";
+          if (kind === "portac" && !it.correr) kind = "porta";
+          var slide = it.correr && f > 1, tp = slide ? Math.max(0, n0(it.transpasse)) : 0;
+          var faces = kind === "boxc" && f > 1 ? 2 : 1, FW = W / faces, panels = [];
+          for (var fc = 0; fc < faces; fc++) {
+            var n = faces === 2 ? (fc === 0 ? Math.ceil(f / 2) : f - Math.ceil(f / 2)) : f, sl = slide && n > 1;
+            var pw = sl ? (FW + tp * (n - 1)) / n : FW / n;
+            for (var i = 0; i < n; i++) {
+              var role = "fixa", dir = 0, hinge = 0;
+              if (sl) {
+                if (n === 4) { if (i === 1 || i === 2) { role = "movel"; dir = i === 1 ? -1 : 1; } }
+                else if (i % 2 === 1) { role = "movel"; dir = -1; }
+              } else if (kind === "porta") { role = "porta"; hinge = n > 1 && i >= n / 2 ? 1 : -1; }
+              else if (kind === "basc") role = "basc";
+              panels.push({ face: fc, x: i * (pw - (sl ? tp : 0)), w: pw, role: role, dir: dir, hinge: hinge, n: panels.length + 1 });
+            }
+          }
+          var cor = CORES.filter(function (c) { return c[0] === it.cor; })[0] || CORES[0];
+          var shp = kind === "espelho" && it.shape && isMirror(p) ? shapeGeo(it.shape, W, H) : null;
+          return { it: it, kind: kind, W: W, H: H, f: f, FW: FW, faces: faces, tp: tp, panels: panels, plan: PLAN[kind] != null,
+            shape: shp, led: !!it.led && isMirror(p), mold: !!it.mold && isMirror(p),
+            name: p ? p.name : "Peça", cor: g && g.cor ? it.cor : "incolor",
+            glass: (g ? g.name : "Vidro") + " " + thickLabel(it.thick) + (g && g.cor ? " " + cor[1].toLowerCase() : ""),
+            mirror: (g && g.id === "espelho") || kind === "espelho", frost: !!it.jat || !!(g && /jatead|impress|boreal|canelad|acidad/i.test(g.id + " " + g.name)),
+            alu: aluOf(it)[2], aluName: aluOf(it)[1] };
+        }
+        function corners(pn, m, t) {
+          var x = pn.x + (pn.role === "movel" ? pn.dir * (pn.w - m.tp) * 0.85 * t : 0), w = pn.w, H = m.H, a;
+          if (pn.role === "porta") {
+            a = 75 * t * Math.PI / 180;
+            var hx = pn.hinge < 0 ? x : x + w, fx = hx - pn.hinge * w * Math.cos(a), e = H * 0.07 * Math.sin(a);
+            return [[hx, 0], [fx, -e], [fx, H + e], [hx, H]];
+          }
+          if (pn.role === "basc" && t > 0) {
+            a = 35 * t * Math.PI / 180;
+            var hy = H * Math.cos(a), e2 = w * 0.06 * Math.sin(a);
+            return [[x, 0], [x + w, 0], [x + w + e2, hy], [x - e2, hy]];
+          }
+          return [[x, 0], [x + w, 0], [x + w, H], [x, H]];
+        }
+        function pts(cs) { return cs.map(function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" "); }
+        function bbox(cs) {
+          var xs = cs.map(function (p) { return p[0]; }), ys = cs.map(function (p) { return p[1]; });
+          var b = { x0: Math.min.apply(0, xs), x1: Math.max.apply(0, xs), y0: Math.min.apply(0, ys), y1: Math.max.apply(0, ys) };
+          b.w = b.x1 - b.x0; b.h = b.y1 - b.y0; b.cx = (b.x0 + b.x1) / 2; return b;
+        }
+        function hardware(m, pn, cs, u, col) {
+          var b = bbox(cs), k = m.kind, out = [], box = /^box/.test(k);
+          function dot(x, y) { out.push(S("circle", { cx: x, cy: y, r: u * 0.35, fill: col })); }
+          function bar(x, y, bw, bh) { out.push(S("rect", { x: x - bw / 2, y: y - bh / 2, width: bw, height: bh, rx: Math.min(bw, bh) * 0.3, fill: col })); }
+          if (pn.role === "movel") {
+            var ry = box || k === "portac" ? b.y0 + u * 0.7 : b.y1 - u * 0.7;
+            dot(b.x0 + b.w * 0.2, ry); dot(b.x0 + b.w * 0.8, ry);
+            bar(pn.dir < 0 ? b.x1 - u : b.x0 + u, b.y0 + b.h * 0.5, u * 0.4, Math.min(b.h * 0.3, k === "janela" ? u * 3 : 60));
+            if (k === "janela") bar(pn.dir < 0 ? b.x0 + u : b.x1 - u, b.y0 + b.h * 0.5, u * 0.8, u * 0.8);
+          } else if (pn.role === "porta") {
+            var hx = pn.hinge < 0 ? cs[0][0] + u * 0.5 : cs[0][0] - u * 0.5, fx = cs[1][0] + (pn.hinge < 0 ? -u * 1.3 : u * 1.3);
+            bar(hx, u * 0.5, u * 0.9, u * 0.9); bar(hx, m.H - u * 0.5, u * 0.9, u * 0.9);
+            bar(fx, m.H * 0.5, u * 0.45, Math.min(m.H * 0.35, 80)); bar(fx, m.H - u * 1.4, u * 1.1, u * 1.5);
+          } else if (pn.role === "basc") {
+            bar(b.x0 + b.w * 0.2, b.y0 + u * 0.45, u * 1.5, u * 0.6); bar(b.x0 + b.w * 0.8, b.y0 + u * 0.45, u * 1.5, u * 0.6); bar(b.cx, b.y1 - u * 0.6, u * 1.8, u * 0.6);
+          } else if (k === "espelho" || k === "vitrine" || k === "fachada" || k === "cob") {
+            var s = u * 1.1;
+            [[b.x0 + s, b.y0 + s], [b.x1 - s, b.y0 + s], [b.x0 + s, b.y1 - s], [b.x1 - s, b.y1 - s]].forEach(function (q) {
+              dot(q[0], q[1]);
+              if (k === "fachada") out.push(S("path", { d: "M" + (q[0] - s * 0.6) + " " + (q[1] - s * 0.6) + "L" + (q[0] + s * 0.6) + " " + (q[1] + s * 0.6) + "M" + (q[0] + s * 0.6) + " " + (q[1] - s * 0.6) + "L" + (q[0] - s * 0.6) + " " + (q[1] + s * 0.6), stroke: col, "stroke-width": u * 0.18 }));
+            });
+          } else if (k === "guarda") bar(b.cx, b.y1 - u * 0.45, b.w, u * 0.9);
+          else if (k === "div") { bar(b.cx, b.y0 + u * 0.35, b.w, u * 0.7); bar(b.cx, b.y1 - u * 0.35, b.w, u * 0.7); }
+          else if (k === "prat") { bar(b.x0 + b.w * 0.2, b.y0 + u * 0.6, u * 1.4, u * 1.2); bar(b.x0 + b.w * 0.8, b.y0 + u * 0.6, u * 1.4, u * 1.2); }
+          return out;
+        }
+        function dim(svg, x1, y1, x2, y2, label, u, vert) {
+          var col = "#5a6168", T = u * 0.5;
+          svg.appendChild(S("path", { d: "M" + x1 + " " + y1 + "L" + x2 + " " + y2 + "M" + (x1 - T) + " " + (y1 + T) + "L" + (x1 + T) + " " + (y1 - T) + "M" + (x2 - T) + " " + (y2 + T) + "L" + (x2 + T) + " " + (y2 - T), stroke: col, "stroke-width": u * 0.12, fill: "none" }));
+          var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+          svg.appendChild(S("text", { x: 0, y: 0, transform: "translate(" + (vert ? mx - u * 0.5 : mx).toFixed(2) + "," + (vert ? my : my - u * 0.5).toFixed(2) + ")" + (vert ? " rotate(-90)" : ""), "text-anchor": "middle", "font-size": u * 1.15, fill: col }, [label]));
+        }
+        function techSVG(m, t) {
+          if (m.shape) return techShape(m);
+          var gap = m.faces > 1 ? Math.max(20, m.FW * 0.2) : 0, TW = m.W + gap, U = Math.max(TW, m.H, 40), u = U * 0.03, mg = U * 0.14;
+          var arcR = 0; m.panels.forEach(function (p) { if (p.role === "porta") arcR = Math.max(arcR, p.w); });
+          var vbW = TW + mg * 2, vbH = m.H + mg * 2 + arcR;
+          var svg = S("svg", { xmlns: SVGNS, viewBox: [-mg, -mg, vbW, vbH].map(function (v) { return v.toFixed(1); }).join(" "), role: "img", "font-family": FONT,
+            "aria-label": "Vista técnica: " + m.name + ", " + cm(m.W) + " × " + cm(m.H) + " cm" });
+          svg.appendChild(S("rect", { x: -mg, y: -mg, width: vbW, height: vbH, fill: "#ffffff" }));
+          var ink = "#22262a", fill = m.mirror ? "#dfe4e7" : "rgba(150,200,215,.28)", dash = (u * 0.6).toFixed(2) + " " + (u * 0.45).toFixed(2);
+          function ox(pn) { return pn.face * (m.FW + gap); }
+          m.panels.slice().sort(function (a, b) { return (a.role === "movel") - (b.role === "movel"); }).forEach(function (pn) {
+            var o = ox(pn), cs = corners(pn, m, t).map(function (p) { return [p[0] + o, p[1]]; }), b = bbox(cs);
+            svg.appendChild(S("polygon", { points: pts(cs), fill: fill, stroke: ink, "stroke-width": u * 0.16, "stroke-linejoin": "round" }));
+            if (pn.role === "movel") {
+              var L = Math.min(b.w * 0.4, u * 7), ay = m.H * 0.64, a1 = b.cx - pn.dir * L / 2, a2 = b.cx + pn.dir * L / 2;
+              svg.appendChild(S("path", { d: "M" + a1 + " " + ay + "L" + a2 + " " + ay, stroke: ink, "stroke-width": u * 0.18 }));
+              svg.appendChild(S("polygon", { points: pts([[a2 + pn.dir * u * 0.6, ay], [a2 - pn.dir * u * 0.3, ay - u * 0.55], [a2 - pn.dir * u * 0.3, ay + u * 0.55]]), fill: ink }));
+            }
+            if (pn.role === "porta") {
+              var hm = [cs[0][0], m.H / 2];
+              svg.appendChild(S("path", { d: "M" + pts([cs[1]]) + "L" + pts([hm]) + "L" + pts([cs[2]]), stroke: ink, "stroke-width": u * 0.12, fill: "none", "stroke-dasharray": dash }));
+              var hx = (pn.hinge < 0 ? pn.x : pn.x + pn.w) + o, fx = hx - pn.hinge * pn.w;
+              svg.appendChild(S("path", { d: "M" + fx + " " + m.H + "A" + pn.w + " " + pn.w + " 0 0 " + (pn.hinge < 0 ? 1 : 0) + " " + hx + " " + (m.H + pn.w) + "L" + hx + " " + m.H, stroke: ink, "stroke-width": u * 0.12, fill: "none", "stroke-dasharray": dash }));
+            }
+            if (pn.role === "basc") svg.appendChild(S("path", { d: "M" + pts([cs[3]]) + "L" + pts([[b.cx, b.y0]]) + "L" + pts([cs[2]]), stroke: ink, "stroke-width": u * 0.12, fill: "none", "stroke-dasharray": dash }));
+            var fs = Math.min(u * 1.15, b.w / 7.5);
+            svg.appendChild(S("text", { x: b.cx, y: m.H * 0.42, "text-anchor": "middle", "font-size": fs, "font-weight": 600, fill: ink }, [(m.plan ? "Vidro" : ROLE[pn.role]) + " F" + pn.n]));
+            svg.appendChild(S("text", { x: b.cx, y: m.H * 0.42 + fs * 1.3, "text-anchor": "middle", "font-size": fs * 0.9, fill: ink }, [cm(pn.w) + " × " + cm(m.H)]));
+            hardware(m, pn, cs, u, ink).forEach(function (e) { svg.appendChild(e); });
+          });
+          for (var fc = 0; fc < m.faces; fc++) {
+            var fo = fc * (m.FW + gap);
+            if (FRAMED[m.kind]) svg.appendChild(S("rect", { x: fo, y: 0, width: m.FW, height: m.H, fill: "none", stroke: ink, "stroke-width": u * 0.4 }));
+            dim(svg, fo, -mg * 0.45, fo + m.FW, -mg * 0.45, cm(m.FW) + " cm" + (m.faces > 1 ? " · Face " + "AB"[fc] : ""), u);
+          }
+          dim(svg, TW + mg * 0.5, 0, TW + mg * 0.5, m.H, (m.plan ? "prof. " : "") + cm(m.H) + " cm", u, true);
+          svg.appendChild(S("text", { x: TW / 2, y: m.H + arcR + mg * 0.62, "text-anchor": "middle", "font-size": u * 1.15, fill: "#5a6168" },
+            [(m.plan ? "Vista superior · " : "") + m.glass + " · " + m.panels.length + (m.panels.length > 1 ? " folhas" : " folha")]));
+          return svg;
+        }
+        function paint(m, defs) {
+          if (m.mirror) {
+            var id = "gm" + (++gidN);
+            defs.appendChild(S("linearGradient", { id: id, x1: 0, y1: 0, x2: 1, y2: 1 }, [["0", "#f5f7f8"], ["0.45", "#b6bfc5"], ["0.55", "#eef1f3"], ["1", "#a3adb4"]].map(function (s) { return S("stop", { offset: s[0], "stop-color": s[1] }); })));
+            return "url(#" + id + ")";
+          }
+          return m.frost ? "rgba(236,241,243,.85)" : TINT[m.cor] || TINT.incolor;
+        }
+        function sky(defs) {
+          var id = "gs" + (++gidN);
+          defs.appendChild(S("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, [S("stop", { offset: "0", "stop-color": "#9fcdec" }), S("stop", { offset: "1", "stop-color": "#e6f3fa" })]));
+          return "url(#" + id + ")";
+        }
+        function shine(svg, b, u) {
+          [0, 1].forEach(function (i) {
+            var d = i * b.w * 0.08;
+            svg.appendChild(S("path", { d: "M" + (b.x0 + b.w * 0.28 + d) + " " + (b.y0 + b.h * 0.08) + "L" + (b.x0 + b.w * 0.1 + d) + " " + (b.y0 + b.h * 0.3), stroke: "rgba(255,255,255,.6)", "stroke-width": u * (0.45 - i * 0.2), "stroke-linecap": "round" }));
+          });
+        }
+        function clientSVG(m, t) {
+          if (m.plan) return planSVG(m);
+          var defs = S("defs"), ctx = CTX[m.kind] || "room", two = m.faces > 1, Wd = two ? m.FW * 1.45 : m.W, H = m.H;
+          var U = Math.max(Wd, H, 60), u = U * 0.03, side = Math.max(35, U * 0.3);
+          var above = m.kind === "boxt" ? 14 : Math.max(25, U * 0.18), below = ctx === "window" ? 100 : m.kind === "espelho" ? 90 : 0, floorH = Math.max(15, U * 0.12);
+          var x0 = -side, y0 = -above, VW = Wd + side * 2, fy = H + below, VH = fy + floorH - y0, outdoor = ctx === "balcony" || ctx === "facade";
+          var svg = S("svg", { xmlns: SVGNS, viewBox: [x0, y0, VW, VH].map(function (v) { return v.toFixed(1); }).join(" "), role: "img", "font-family": FONT, "aria-label": "Vista do cliente: " + m.name + " instalada" }, [defs]);
+          function R(x, y, w, hh, fill, ex) { svg.appendChild(S("rect", Object.assign({ x: x, y: y, width: Math.max(0, w), height: Math.max(0, hh), fill: fill }, ex || {}))); }
+          R(x0, y0, VW, VH, outdoor ? sky(defs) : ctx === "bath" ? "#eef2f3" : ctx === "window" ? "#efe6d8" : "#ece7e0");
+          if (ctx === "bath") {
+            var ts = Math.max(20, U / 14), d = "", g;
+            for (g = x0; g < x0 + VW; g += ts) d += "M" + g.toFixed(1) + " " + y0 + "V" + fy;
+            for (g = fy; g > y0; g -= ts) d += "M" + x0 + " " + g.toFixed(1) + "H" + (x0 + VW);
+            svg.appendChild(S("path", { d: d, stroke: "#d0d9dd", "stroke-width": u * 0.12 }));
+          }
+          if (ctx === "facade") { R(x0, y0, side * 0.6, VH, "#c9c6c0"); R(Wd + side * 0.4, y0, side * 0.6, VH, "#c9c6c0"); }
+          if (m.kind === "boxt") R(x0, y0, VW, above, "#f8f8f6", { stroke: "#d9d9d5", "stroke-width": u * 0.1 });
+          if (ctx === "window") R(0, 0, m.W, H, sky(defs));
+          if (ctx === "door") R(0, 0, m.W, H, "#c8bfb2", { stroke: "#a99d8d", "stroke-width": u * 0.3 });
+          if (m.kind === "espelho") { R(-u, H + 5, m.W + u * 2, 4, "#e9e5dd", { stroke: "#cfc8bc", "stroke-width": u * 0.1 }); R(m.W * 0.05, H + 9, m.W * 0.9, below - 19, "#d6cab9"); }
+          R(x0, fy, VW, floorH + 2, outdoor ? "#b9bbbd" : ctx === "bath" ? "#d3d9dc" : "#cdbfa9");
+          if (ctx === "window") R(-u * 1.5, H, m.W + u * 3, Math.max(4, u * 1.3), "#f6f4f0", { stroke: "#cbc5bb", "stroke-width": u * 0.12 });
+          function mp(fc, p) { return fc ? [m.FW + p[0] * 0.45, p[1] - p[0] * 0.28] : p; }
+          var hw = m.alu === "#f4f4f1" ? "#c9cac6" : m.alu, fp = paint(m, defs), framed = FRAMED[m.kind];
+          m.panels.slice().sort(function (a, b) { return (a.role === "movel") - (b.role === "movel"); }).forEach(function (pn) {
+            if (m.shape) { shapedMirror(svg, defs, m, u, fp); return; }
+            var cs = corners(pn, m, t).map(function (p) { return mp(pn.face, p); }), b = bbox(cs);
+            svg.appendChild(S("polygon", { points: pts(cs), fill: fp, stroke: framed ? hw : "rgba(70,100,110,.55)", "stroke-width": framed ? u * 0.35 : u * 0.12, "stroke-linejoin": "round" }));
+            shine(svg, b, u);
+            hardware(m, pn, cs, u, hw).forEach(function (e) { svg.appendChild(e); });
+          });
+          if (framed) for (var fc = 0; fc < m.faces; fc++) svg.appendChild(S("polygon", { points: pts([[0, 0], [m.FW, 0], [m.FW, H], [0, H]].map(function (p) { return mp(fc, p); })), fill: "none", stroke: hw, "stroke-width": u * 0.7, "stroke-linejoin": "round" }));
+          return svg;
+        }
+        function planSVG(m) {
+          var defs = S("defs"), W = m.W, D = m.H, k = m.kind, L = PLAN[k], U = Math.max(W, D, L, 60), u = U * 0.03, mg = Math.max(25, U * 0.15);
+          function P(x, z, y) { return [x + z * 0.5, -y - z * 0.35]; }
+          function lv(z) { return k === "cob" ? L + 15 * z / D : L; }
+          var minX = -mg, maxX = W + D * 0.5 + mg, minY = -(lv(D) + D * 0.35) - mg - (k === "cob" ? 40 : 0), maxY = (k === "prat" ? 20 : 0) + mg * 0.8;
+          var svg = S("svg", { xmlns: SVGNS, viewBox: [minX, minY, maxX - minX, maxY - minY].map(function (v) { return v.toFixed(1); }).join(" "), role: "img", "font-family": FONT, "aria-label": "Vista do cliente: " + m.name + " instalada" }, [defs]);
+          function R(x, y, w, hh, fill) { svg.appendChild(S("rect", { x: x, y: y, width: Math.max(0, w), height: Math.max(0, hh), fill: fill })); }
+          var Yw = P(0, D + 20, 0)[1], hw = m.alu === "#f4f4f1" ? "#c9cac6" : m.alu;
+          R(minX, minY, maxX - minX, maxY - minY, k === "cob" ? sky(defs) : "#ece7e0");
+          if (k !== "prat") R(minX, Yw, maxX - minX, maxY - Yw, "#cdbfa9");
+          if (k === "cob") R(P(0, D, 0)[0] - mg, P(0, D, L + 60)[1], W + mg * 2, L + 60, "#e6dccd");
+          var legs = k === "tampo" ? [[5, 5], [W - 5, 5], [5, D - 5], [W - 5, D - 5]] : k === "cob" ? [[4, 3], [W - 4, 3]] : [];
+          legs.sort(function (a, b) { return b[1] - a[1]; }).forEach(function (q) {
+            svg.appendChild(S("path", { d: "M" + pts([P(q[0], q[1], 0)]) + "L" + pts([P(q[0], q[1], lv(q[1]))]), stroke: hw, "stroke-width": Math.max(u * 0.9, 2.5), "stroke-linecap": "round" }));
+          });
+          if (k === "cob") svg.appendChild(S("path", { d: "M" + pts([P(0, 0, L)]) + "L" + pts([P(W, 0, L)]), stroke: hw, "stroke-width": u * 0.9 }));
+          if (k === "prat") [0.2, 0.8].forEach(function (f) { svg.appendChild(S("polygon", { points: pts([P(W * f, D, 0), P(W * f, D, -10), P(W * f, D - 10, 0)]), fill: hw })); });
+          var fp = paint(m, defs);
+          m.panels.forEach(function (pn) {
+            var a = pn.x, b = pn.x + pn.w;
+            svg.appendChild(S("polygon", { points: pts([P(a, 0, lv(0)), P(b, 0, lv(0)), P(b, 0, lv(0) - 1.5), P(a, 0, lv(0) - 1.5)]), fill: "rgba(60,130,115,.65)" }));
+            var cs = [P(a, 0, lv(0)), P(b, 0, lv(0)), P(b, D, lv(D)), P(a, D, lv(D))];
+            svg.appendChild(S("polygon", { points: pts(cs), fill: fp, stroke: "rgba(60,95,105,.6)", "stroke-width": u * 0.14, "stroke-linejoin": "round" }));
+            shine(svg, bbox(cs), u);
+          });
+          return svg;
+        }
+        function rigTf(st) { return "translateZ(-40px) rotateX(" + st.rx.toFixed(1) + "deg) rotateY(" + st.ry.toFixed(1) + "deg)"; }
+        function render3d(host, m, st) {
+          var stage = host.querySelector(".x-3d");
+          if (!stage) {
+            clear(host);
+            stage = h("div", { class: "x-3d", role: "img", "aria-label": "Vista 3D de " + m.name + ". Arraste para girar." }, [h("div", { class: "x-3d__rig" })]);
+            var drag = null;
+            stage.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, rx: st.rx, ry: st.ry }; st.spin = false; syncSpin(host, st); try { stage.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } });
+            stage.addEventListener("pointermove", function (e) {
+              if (!drag) return;
+              st.ry = drag.ry + (e.clientX - drag.x) * 0.5; st.rx = Math.max(-70, Math.min(70, drag.rx - (e.clientY - drag.y) * 0.4));
+              stage.firstChild.style.transform = rigTf(st);
+            });
+            stage.addEventListener("pointerup", function () { drag = null; });
+            stage.addEventListener("pointercancel", function () { drag = null; });
+            host.appendChild(stage);
+          }
+          var rig = stage.firstChild, t = st.t; clear(rig);
+          rig.style.transform = rigTf(st);
+          var Wd = m.faces > 1 ? m.FW * 1.4 : m.W, L = m.plan ? PLAN[m.kind] : 0, U = Math.max(Wd, m.H, L, 40), k = (stage.clientHeight || 300) * 0.6 / U;
+          function pl(w, hh, tf, bg, bd) {
+            var d = h("div", { class: "x-3d__p" }), s = d.style;
+            s.width = w + "px"; s.height = hh + "px"; s.marginLeft = -w / 2 + "px"; s.marginTop = -hh / 2 + "px"; s.transform = tf; s.background = bg; if (bd) s.border = bd;
+            rig.appendChild(d); return d;
+          }
+          var bg = m.mirror ? "linear-gradient(135deg,#f5f7f8,#b6bfc5 45%,#eef1f3 55%,#a3adb4)" : m.frost ? "rgba(236,241,243,.85)" : TINT[m.cor] || TINT.incolor;
+          var edge = FRAMED[m.kind] ? "3px solid " + m.alu : "1px solid rgba(60,90,100,.5)", F = U * 1.7 * k;
+          var floor = "repeating-linear-gradient(0deg,#cfd4d7 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#cfd4d7 0 1px,#e6e9eb 1px 28px)";
+          if (m.plan) {
+            var D = m.H, top = -L / 2 * k;
+            if (m.kind === "prat") pl(m.W * 1.4 * k, Math.max(D, 60) * 1.6 * k, "translate3d(0,0," + (-D / 2 * k) + "px)", "#ece6df");
+            else pl(F, F, "translate3d(0," + (L / 2 * k) + "px,0) rotateX(90deg)", floor);
+            if (L) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+              var tf = "translate3d(" + (q[0] * (m.W / 2 - 5) * k) + "px,0," + (q[1] * (D / 2 - 5) * k) + "px)";
+              pl(Math.max(3, 4 * k), L * k, tf, m.alu); pl(Math.max(3, 4 * k), L * k, tf + " rotateY(90deg)", m.alu);
+            });
+            m.panels.forEach(function (pn) { pl(pn.w * k, D * k, "translate3d(" + ((pn.x + pn.w / 2 - m.W / 2) * k) + "px," + top + "px,0) rotateX(90deg)", bg, "1px solid rgba(60,90,100,.5)"); });
+            return;
+          }
+          pl(F, F, "translate3d(0," + (m.H / 2 * k) + "px,0) rotateX(90deg)", floor);
+          function faceTf(fc) { var o = m.faces > 1 ? (fc ? [m.FW / 2, 0, 90] : [0, m.FW / 2, 0]) : [0, 0, 0]; return "translate3d(" + o[0] * k + "px,0," + o[1] * k + "px) rotateY(" + o[2] + "deg)"; }
+          m.panels.forEach(function (pn) {
+            var dx = pn.role === "movel" ? pn.dir * (pn.w - m.tp) * 0.85 * t : 0, w = pn.w * k, hh = m.H * k;
+            var tf = faceTf(pn.face) + " translate3d(" + ((pn.x + pn.w / 2 - m.FW / 2 + dx) * k) + "px,0," + (pn.role === "movel" ? 3 * k : 0) + "px)";
+            if (pn.role === "porta") tf += " translateX(" + pn.hinge * w / 2 + "px) rotateY(" + pn.hinge * 75 * t + "deg) translateX(" + -pn.hinge * w / 2 + "px)";
+            if (pn.role === "basc") tf += " translateY(" + -hh / 2 + "px) rotateX(" + 35 * t + "deg) translateY(" + hh / 2 + "px)";
+            if (!m.shape) { pl(w, hh, tf, bg, edge); return; }
+            var cp = "polygon(" + m.shape.pc + ")";
+            if (m.led) { var lg = pl(w * 1.07, hh * 1.07, tf + " translateZ(-2px)", "rgba(255,226,150,.95)"); lg.style.clipPath = cp; lg.style.filter = "blur(6px)"; }
+            if (m.mold) pl(w * 1.04, hh * 1.04, tf + " translateZ(-1px)", "#3a3530").style.clipPath = cp;
+            pl(w, hh, tf, bg).style.clipPath = cp;
+          });
+          if (FRAMED[m.kind]) for (var fc = 0; fc < m.faces; fc++) [-1, 1].forEach(function (s) { pl(m.FW * k, 5, faceTf(fc) + " translate3d(0," + s * m.H / 2 * k + "px,0)", m.alu); });
+        }
+        function cardOf(it) { return $("items").querySelector('[data-uid="' + it.uid + '"]'); }
+        function syncSpin(host, st) { var b = host.parentNode && host.parentNode.querySelector("[data-spin]"); if (b) b.textContent = st.spin ? "Parar" : "Girar"; }
+        function renderStage(it) {
+          var card = cardOf(it), host = card && card.querySelector("[data-stage]"), st = dstate(it);
+          if (!host) return;
+          var m = model(it);
+          if (!m) { clear(host); host.appendChild(h("p", { class: "x-note" }, ["Informe largura e altura para ver o desenho."])); return; }
+          if (st.view === "3d") { render3d(host, m, st); return; }
+          clear(host); host.appendChild(st.view === "cli" ? clientSVG(m, st.t) : techSVG(m, st.t));
+        }
+        var loopOn = false;
+        function tick() {
+          var any = false;
+          Object.keys(DS).forEach(function (u) {
+            var st = DS[u]; if (!st.open || !(st.anim || st.spin)) return;
+            var it = Q.itens.filter(function (x) { return x.uid === u; })[0];
+            if (!it) { st.anim = st.spin = false; return; }
+            any = true;
+            if (st.anim) { st.ph += 0.008; st.t = (1 - Math.cos(st.ph * Math.PI)) / 2; }
+            if (st.spin) st.ry += 0.5;
+            renderStage(it);
+          });
+          loopOn = any; if (any) requestAnimationFrame(tick);
+        }
+        function kick() { if (!loopOn) { loopOn = true; requestAnimationFrame(tick); } }
+        function svgCanvas(svg, cb, msg) {
+          var c = svg.cloneNode(true), vb = svg.viewBox.baseVal, Wp = 1400, Hp = Math.round(Wp * vb.height / vb.width);
+          c.setAttribute("width", Wp); c.setAttribute("height", Hp);
+          var img = doc.createElement("img"), fail = function () { say(msg, "Não foi possível gerar a imagem neste navegador.", true); };
+          img.onload = function () {
+            try { var cv = doc.createElement("canvas"); cv.width = Wp; cv.height = Hp; cv.getContext("2d").drawImage(img, 0, 0, Wp, Hp); cb(cv); } catch (e) { fail(); }
+          };
+          img.onerror = fail;
+          img.setAttribute("src", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c)));
+        }
+        function savePNG(cv, name) { var a = h("a", { href: cv.toDataURL("image/png"), download: name }); doc.body.appendChild(a); a.click(); a.remove(); }
+        function downloadPNG(svg, name, msg) { svgCanvas(svg, function (cv) { savePNG(cv, name); say(msg, "Imagem gerada."); }, msg); }
+        function fillSlot(it, slot) {
+          if (!slot) return;
+          clear(slot);
+          if (!dstate(it).open) return;
+          slot.appendChild(drawPanel(it));
+          renderStage(it);
+        }
+        function drawPanel(it) {
+          var st = dstate(it), m = model(it), moving = m && !m.plan && m.panels.some(function (p) { return p.role !== "fixa"; });
+          function again() { var c = cardOf(it); if (c) fillSlot(it, c.querySelector("[data-drawslot]")); }
+          var msg = h("p", { class: "x-msg", role: "status" }), stage = h("div", { class: "x-draw__stage", "data-stage": "1" });
+          var btns = [];
+          if (moving) btns.push(h("button", { type: "button", class: "btn", onclick: function (e) { st.anim = !st.anim; e.currentTarget.textContent = st.anim ? "Pausar" : "Animar"; kick(); } }, [st.anim ? "Pausar" : "Animar"]));
+          if (st.view === "3d") {
+            btns.push(h("button", { type: "button", class: "btn", onclick: function () { st.rx = -6; st.ry = 0; st.spin = false; syncSpin(stage, st); renderStage(it); } }, ["Frente"]));
+            btns.push(h("button", { type: "button", class: "btn", onclick: function () { st.rx = -10; st.ry = -75; st.spin = false; syncSpin(stage, st); renderStage(it); } }, ["Lado"]));
+            btns.push(h("button", { type: "button", class: "btn", "data-spin": "1", onclick: function (e) { st.spin = !st.spin; e.currentTarget.textContent = st.spin ? "Parar" : "Girar"; kick(); } }, [st.spin ? "Parar" : "Girar"]));
+          }
+          btns.push(h("button", { type: "button", class: "btn", onclick: function () {
+            var mm = model(it); if (!mm) { say(msg, "Informe largura e altura primeiro.", true); return; }
+            downloadPNG(st.view === "tec" ? techSVG(mm, st.t) : clientSVG(mm, st.t), "desenho-peca-" + (Q.itens.indexOf(it) + 1) + ".png", msg);
+          } }, ["Baixar imagem"]));
+          if (m && m.shape) btns.push(h("button", { type: "button", class: "btn", onclick: function () { shareShape(it, msg); } }, ["Enviar desenho"]));
+          return h("div", { class: "x-draw" }, [
+            h("div", { class: "x-draw__bar" }, [
+              h("div", { class: "x-seg", role: "group", "aria-label": "Vista do desenho" }, [["tec", "Técnica 2D"], ["cli", "Cliente"], ["3d", "3D"]].map(function (v) {
+                return h("button", { type: "button", "aria-pressed": String(st.view === v[0]), onclick: function () { st.view = v[0]; if (v[0] !== "3d") st.spin = false; again(); } }, [v[1]]);
+              })),
+              h("label", { class: "x-check" }, [h("span", null, ["Alumínio"]), sel(ALU.map(function (a) { return [a[0], a[1]]; }), it.alu || "natural", function (e) { it.alu = e.target.value; update(); })])
+            ]),
+            stage,
+            st.view === "3d" ? h("p", { class: "x-note" }, ["Arraste para girar."]) : null,
+            h("div", { class: "links" }, btns),
+            msg,
+            h("p", { class: "fineprint" }, ["Desenho ilustrativo, proporcional às medidas informadas."])
+          ]);
+        }
+
+        // ---------- formato do espelho ----------
+        var SHAPES = [["ret", "Retangular"], ["redondo", "Redondo"], ["oval", "Oval"], ["capela", "Capela/arco"], ["cantos", "Cantos arredondados"], ["organico", "Orgânico"], ["hex", "Hexagonal"]], SHN = {};
+        SHAPES.forEach(function (s) { SHN[s[0]] = s[1]; });
+        var OVAL10 = []; for (var oi = 0; oi < 10; oi++) OVAL10.push([0.5 + 0.5 * Math.cos(oi * Math.PI / 5), 0.5 + 0.5 * Math.sin(oi * Math.PI / 5)]);
+        function isMirror(p) { return !!p && (p.id === "espelho" || p.regra === "espelho"); }
+        function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+        function resample(P, n) {
+          var Q = P.concat([P[0]]), L = 0, d = [0], out = [], i, j = 1;
+          for (i = 1; i < Q.length; i++) { L += dist(Q[i], Q[i - 1]); d.push(L); }
+          for (i = 0; i < n; i++) {
+            var t = L * i / n; while (j < Q.length - 1 && d[j] < t) j++;
+            var f = (t - d[j - 1]) / ((d[j] - d[j - 1]) || 1);
+            out.push([Q[j - 1][0] + (Q[j][0] - Q[j - 1][0]) * f, Q[j - 1][1] + (Q[j][1] - Q[j - 1][1]) * f]);
+          }
+          return out;
+        }
+        function segDist(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+        function rdp(P, eps) {
+          if (P.length < 3) return P;
+          var k = 0, dm = 0, i, d;
+          for (i = 1; i < P.length - 1; i++) { d = segDist(P[i], P[0], P[P.length - 1]); if (d > dm) { dm = d; k = i; } }
+          return dm > eps ? rdp(P.slice(0, k + 1), eps).slice(0, -1).concat(rdp(P.slice(k), eps)) : [P[0], P[P.length - 1]];
+        }
+        function chamfer(A, B) {
+          function d(P, Q) { return P.reduce(function (s, p) { return s + Math.min.apply(0, Q.map(function (q) { return dist(p, q); })); }, 0) / P.length; }
+          return (d(A, B) + d(B, A)) / 2;
+        }
+        function catmull(c, k) {
+          var out = [], n = c.length;
+          for (var i = 0; i < n; i++) {
+            var p0 = c[(i - 1 + n) % n], p1 = c[i], p2 = c[(i + 1) % n], p3 = c[(i + 2) % n];
+            for (var s = 0; s < k; s++) {
+              var t = s / k, t2 = t * t, t3 = t2 * t;
+              out.push([0, 1].map(function (j) { return 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3); }));
+            }
+          }
+          return out;
+        }
+        function shapeGeo(sh, W, H) {
+          var t = sh.type, P = [], a = null, r = null, PI = Math.PI, k;
+          function arc(cx, cy, rx, ry, a0, a1, n) { for (var i = 0; i <= n; i++) { var q = a0 + (a1 - a0) * i / n; P.push([cx + rx * Math.cos(q), cy + ry * Math.sin(q)]); } }
+          if (t === "redondo" || t === "oval") arc(W / 2, H / 2, W / 2, H / 2, 0, 2 * PI * 95 / 96, 95);
+          else if (t === "capela") { a = Math.min(H, Math.max(0.5, sh.a > 0 ? sh.a : (sh.af || 0.5) * H)); P.push([W, H], [0, H]); arc(W / 2, a, W / 2, a, PI, 2 * PI, 48); }
+          else if (t === "cantos") {
+            r = Math.min(W / 2, H / 2, sh.r > 0 ? sh.r : (sh.rf || 0.12) * Math.min(W, H));
+            arc(r, r, r, r, PI, 1.5 * PI, 12); arc(W - r, r, r, r, 1.5 * PI, 2 * PI, 12); arc(W - r, H - r, r, r, 0, 0.5 * PI, 12); arc(r, H - r, r, r, 0.5 * PI, PI, 12);
+          } else if (t === "hex") P = [[0, H / 2], [W / 4, 0], [W * 3 / 4, 0], [W, H / 2], [W * 3 / 4, H], [W / 4, H]];
+          else if (t === "organico") {
+            var c = catmull(sh.ctrl && sh.ctrl.length > 3 ? sh.ctrl : OVAL10, 12), b = bbox(c), lo, hi;
+            c = c.map(function (p) { return [(p[0] - b.x0) / (b.w || 1), (p[1] - b.y0) / (b.h || 1)]; });
+            lo = c.reduce(function (m, p) { return p[0] < m[0] ? p : m; }); hi = c.reduce(function (m, p) { return p[0] > m[0] ? p : m; });
+            var yw = Math.min(0.9, Math.max(0.1, (lo[1] + hi[1]) / 2));
+            a = Math.min(H * 0.95, Math.max(0.5, sh.a > 0 ? sh.a : yw * H));
+            P = c.map(function (p) { return [p[0] * W, p[1] < yw ? a * p[1] / yw : a + (H - a) * (p[1] - yw) / (1 - yw)]; });
+          } else P = [[0, 0], [W, 0], [W, H], [0, H]];
+          var area = 0, per = 0;
+          for (k = 0; k < P.length; k++) { var p = P[k], q = P[(k + 1) % P.length]; area += p[0] * q[1] - q[0] * p[1]; per += dist(p, q); }
+          var curved = t === "ret" || t === "hex" ? 0 : t === "capela" ? per - W - 2 * (H - a) : t === "cantos" ? per - 2 * (W - 2 * r) - 2 * (H - 2 * r) : per;
+          return { type: t, poly: P, W: W, H: H, a: a, r: r, area: Math.abs(area) / 2, perim: per, curved: Math.max(0, curved),
+            d: "M" + P.map(function (p) { return p[0].toFixed(2) + " " + p[1].toFixed(2); }).join("L") + "Z",
+            pc: P.map(function (p) { return (p[0] / W * 100).toFixed(2) + "% " + (p[1] / H * 100).toFixed(2) + "%"; }).join(",") };
+        }
+        function shapeLabel(it) {
+          var W = n0(it.w), H = n0(it.h), g = W > 0 && H > 0 ? shapeGeo(it.shape, W, H) : null;
+          return SHN[it.shape.type] + (g && g.a != null ? " · arco " + cm(g.a) + " cm" : "") + (g && g.r != null ? " · raio " + cm(g.r) + " cm" : "");
+        }
+        function moldar(it) {
+          var st = dstate(it), all = [].concat.apply([], it.sketch || []), b = all.length ? bbox(all) : null;
+          if (all.length < 8 || b.w < 15 || b.h < 15) { st.msg = "Desenhe o contorno do espelho primeiro."; redrawCard(it); update(); return; }
+          var ring = resample(all.map(function (p) { return [(p[0] - b.x0) / b.w, (p[1] - b.y0) / b.h]; }), 96);
+          for (var k = 0; k < 2; k++) ring = ring.map(function (p, i) { var a = ring[(i + 95) % 96], c = ring[(i + 1) % 96]; return [(a[0] + 2 * p[0] + c[0]) / 4, (a[1] + 2 * p[1] + c[1]) / 4]; });
+          var ctrl = rdp(ring.concat([ring[0]]), 0.02).slice(0, -1);
+          if (ctrl.length < 6) ctrl = resample(ring, 12);
+          var r64 = resample(ring, 64), best = null, asp = b.h / b.w;
+          [["ret"], ["oval"], ["capela", 0.25], ["capela", 0.4], ["capela", 0.55], ["cantos", 0.12], ["cantos", 0.22], ["hex"]].forEach(function (c) {
+            var sh = { type: c[0], af: c[1] || 0.5, rf: c[1] || 0.12 }, e = chamfer(r64, resample(shapeGeo(sh, 1, 1).poly, 64)) + (c[1] ? 0.003 : 0);
+            if (!best || e < best.e) best = { e: e, sh: sh };
+          });
+          var s = best.sh;
+          if (best.e > 0.04) s.type = "organico"; else if (s.type === "oval" && Math.abs(asp - 1) < 0.12) s.type = "redondo";
+          s.ctrl = ctrl.map(function (p) { return [+p[0].toFixed(3), +p[1].toFixed(3)]; }); s.auto = s.type; it.shape = s;
+          if (n0(it.w) > 0 && s.type === "redondo") it.h = it.w;
+          else if (n0(it.w) > 0 && !(n0(it.h) > 0)) it.h = String(Math.round(n0(it.w) * asp));
+          st.msg = "Formato moldado: " + SHN[s.type] + ". Troque abaixo se preferir.";
+          redrawCard(it); update();
+        }
+        function setShape(it, k) {
+          var s = it.shape || { af: 0.5, rf: 0.12 };
+          s.type = k; delete s.a; delete s.r; it.shape = s;
+          if (k === "redondo" && n0(it.w) > 0) it.h = it.w;
+          dstate(it).msg = ""; redrawCard(it); update();
+        }
+        function drawSketch(it) {
+          var c = cardOf(it), cv = c && c.querySelector("[data-sk]"); if (!cv) return;
+          var st = dstate(it), r = window.devicePixelRatio || 1, cw = cv.clientWidth || 320, x = cv.getContext("2d"), all = [].concat.apply([], it.sketch || []);
+          cv.width = Math.round(cw * r); cv.height = Math.round(cw * 0.75 * r);
+          x.setTransform(cv.width / 400, 0, 0, cv.height / 300, 0, 0);
+          x.fillStyle = "#fff"; x.fillRect(0, 0, 400, 300);
+          if (st.img) { var s = Math.min(400 / st.img.width, 300 / st.img.height); x.globalAlpha = 0.35; x.drawImage(st.img, (400 - st.img.width * s) / 2, (300 - st.img.height * s) / 2, st.img.width * s, st.img.height * s); x.globalAlpha = 1; }
+          x.lineCap = x.lineJoin = "round"; x.lineWidth = 2.5;
+          x.strokeStyle = it.shape ? "rgba(90,97,104,.5)" : "#22262a";
+          (it.sketch || []).forEach(function (sg) { x.beginPath(); sg.forEach(function (p, i) { x[i ? "lineTo" : "moveTo"](p[0], p[1]); }); if (sg.length === 1) x.lineTo(sg[0][0] + 0.5, sg[0][1]); x.stroke(); });
+          if (!it.shape) return;
+          var b = all.length > 2 ? bbox(all) : null, W, H;
+          if (b && b.w > 10 && b.h > 10) { W = n0(it.w) > 0 ? n0(it.w) : b.w; H = n0(it.h) > 0 ? n0(it.h) : b.h; }
+          else { W = n0(it.w) || 4; H = n0(it.h) || 3; var k = Math.min(280 / W, 240 / H); b = { x0: 200 - W * k / 2, y0: 150 - H * k / 2, w: W * k, h: H * k }; }
+          x.beginPath();
+          shapeGeo(it.shape, W, H).poly.forEach(function (p, i) { x[i ? "lineTo" : "moveTo"](b.x0 + p[0] / W * b.w, b.y0 + p[1] / H * b.h); });
+          x.closePath(); x.fillStyle = "rgba(150,200,215,.3)"; x.fill(); x.strokeStyle = "#0a0a0a"; x.lineWidth = 3; x.stroke();
+        }
+        function sketchPanel(it) {
+          var st = dstate(it), sh = it.shape, seg = null, msg = h("p", { class: "x-msg", role: "status" }, [st.msg || ""]);
+          var cv = h("canvas", { "data-sk": "1", role: "img", "aria-label": "Área de desenho: desenhe o contorno do espelho com o dedo" });
+          function pt(e) { var b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 400), Math.round((e.clientY - b.top) / b.height * 300)]; }
+          cv.addEventListener("pointerdown", function (e) { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } seg = [pt(e)]; (it.sketch = it.sketch || []).push(seg); drawSketch(it); });
+          cv.addEventListener("pointermove", function (e) { if (!seg) return; var p = pt(e), q = seg[seg.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) >= 3) { seg.push(p); drawSketch(it); } });
+          function up() { if (seg) { seg = null; update(); } }
+          cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+          function photo(cap) {
+            return h("label", { class: "btn" }, [cap ? "Tirar foto do desenho" : "Enviar foto do desenho", h("input", { type: "file", accept: "image/*", capture: cap ? "environment" : null, onchange: function (e) {
+              var f = e.target.files && e.target.files[0]; if (!f) return;
+              if (!window.createImageBitmap) { say(msg, "Este navegador não abre a foto aqui.", true); return; }
+              createImageBitmap(f).then(function (bm) { st.img = bm; drawSketch(it); say(msg, "Foto no fundo. Contorne o desenho com o dedo."); }).catch(function () { say(msg, "Não foi possível abrir a foto.", true); });
+            } })]);
+          }
+          var W = n0(it.w), H = n0(it.h), g = sh && W > 0 && H > 0 ? shapeGeo(sh, W, H) : null;
+          var pk = sh && (sh.type === "capela" || sh.type === "organico") ? "a" : sh && sh.type === "cantos" ? "r" : null;
+          return h("div", { class: "x-sk" }, [
+            h("p", { class: "x-note" }, ["Desenhe o contorno do espelho com o dedo e toque em Moldar. A foto de um desenho em papel fica clarinha no fundo para você contornar."]),
+            cv,
+            h("div", { class: "links" }, [
+              photo(true), photo(false),
+              st.img ? h("button", { type: "button", class: "btn", onclick: function () { st.img = null; drawSketch(it); } }, ["Tirar foto do fundo"]) : null,
+              h("button", { type: "button", class: "btn", onclick: function () { it.sketch = []; st.msg = ""; drawSketch(it); update(); say(msg, "Traço apagado."); } }, ["Limpar traço"]),
+              h("button", { type: "button", class: "btn", onclick: function () { moldar(it); } }, ["Moldar"])
+            ]),
+            h("div", { class: "x-field" }, [h("span", null, ["Formato" + (sh && sh.auto ? " · detectado: " + SHN[sh.auto] : "")]),
+              h("div", { class: "x-seg", role: "group", "aria-label": "Formato do espelho" }, SHAPES.map(function (s) {
+                return h("button", { type: "button", "aria-pressed": String(!!sh && sh.type === s[0]), onclick: function () { setShape(it, s[0]); } }, [s[1]]);
+              }))]),
+            pk ? field(pk === "a" ? "Altura do arco (cm)" : "Raio dos cantos (cm)", txt(sh[pk], function (e) { var v = num(e.target.value); sh[pk] = v > 0 ? v : null; update(); }, "decimal", { placeholder: g ? cm(g[pk]) : "" })) : null,
+            h("p", { class: "x-note" }, ["Digite a largura e a altura reais (cm) do retângulo do espelho acima: o formato se ajusta a elas."]),
+            sh ? h("div", { class: "links" }, [
+              h("button", { type: "button", class: "btn", onclick: function () { shareShape(it, msg); } }, ["Enviar desenho"]),
+              h("button", { type: "button", class: "btn", onclick: function () { it.shape = null; st.msg = ""; redrawCard(it); update(); } }, ["Voltar ao retangular"])
+            ]) : null,
+            msg
+          ]);
+        }
+        function techShape(m) {
+          var g = m.shape, W = m.W, H = m.H, U = Math.max(W, H, 40), u = U * 0.03, mg = U * 0.16, ink = "#22262a", grey = "#5a6168", vb = [-mg, -mg, W + mg * 2, H + mg * 2];
+          var svg = S("svg", { xmlns: SVGNS, viewBox: vb.map(function (v) { return v.toFixed(1); }).join(" "), role: "img", "font-family": FONT, "aria-label": "Vista técnica: espelho " + SHN[g.type] + ", " + cm(W) + " × " + cm(H) + " cm" });
+          svg.appendChild(S("rect", { x: -mg, y: -mg, width: vb[2], height: vb[3], fill: "#ffffff" }));
+          svg.appendChild(S("rect", { x: 0, y: 0, width: W, height: H, fill: "none", stroke: "#9aa2a8", "stroke-width": u * 0.1, "stroke-dasharray": (u * 0.6).toFixed(2) + " " + (u * 0.45).toFixed(2) }));
+          svg.appendChild(S("path", { d: g.d, fill: "#dfe4e7", stroke: m.mold ? "#3a3530" : ink, "stroke-width": u * (m.mold ? 0.6 : 0.18), "stroke-linejoin": "round" }));
+          var fs = Math.min(u * 1.1, W / 9);
+          [[SHN[g.type], 600], ["Área " + dec(g.area / 1e4, 3) + " m²", 400], ["Perímetro " + dec(g.perim / 100) + " m", 400]].forEach(function (l, i) {
+            svg.appendChild(S("text", { x: W / 2, y: H / 2 + (i - 0.6) * fs * 1.35, "text-anchor": "middle", "font-size": fs, "font-weight": l[1], fill: ink }, [l[0]]));
+          });
+          dim(svg, 0, -mg * 0.45, W, -mg * 0.45, cm(W) + " cm", u);
+          dim(svg, W + mg * 0.5, 0, W + mg * 0.5, H, cm(H) + " cm", u, true);
+          if (g.a != null) dim(svg, -mg * 0.45, 0, -mg * 0.45, g.a, "arco " + cm(g.a) + " cm", u, true);
+          if (g.r != null) svg.appendChild(S("text", { x: g.r * 0.3 + u, y: g.r * 0.3 + u * 2, "font-size": u, fill: grey }, ["R " + cm(g.r) + " cm"]));
+          svg.appendChild(S("text", { x: W / 2, y: H + mg * 0.6, "text-anchor": "middle", "font-size": u, fill: grey },
+            [m.glass + " · corte " + cm(W) + " × " + cm(H) + " cm" + (g.curved ? " · " + dec(g.curved / 100) + " m em curva" : "") + (m.led ? " · LED" : "") + (m.mold ? " · moldura" : "")]));
+          return svg;
+        }
+        function shapedMirror(svg, defs, m, u, fp) {
+          var d = m.shape.d, id = "gc" + (++gidN);
+          if (m.led) {
+            defs.appendChild(S("filter", { id: id + "f", x: "-30%", y: "-30%", width: "160%", height: "160%" }, [S("feGaussianBlur", { stdDeviation: u * 0.9 })]));
+            svg.appendChild(S("path", { d: d, fill: "rgba(255,232,170,.95)", stroke: "rgba(255,232,170,.95)", "stroke-width": u * 1.4, filter: "url(#" + id + "f)" }));
+          }
+          svg.appendChild(S("path", { d: d, fill: fp, stroke: m.mold ? "#3a3530" : "rgba(70,100,110,.55)", "stroke-width": m.mold ? u * 0.9 : u * 0.14, "stroke-linejoin": "round" }));
+          defs.appendChild(S("clipPath", { id: id }, [S("path", { d: d })]));
+          var gr = S("g", { "clip-path": "url(#" + id + ")" }); svg.appendChild(gr); shine(gr, bbox(m.shape.poly), u);
+        }
+        function shapeText(it) {
+          var i = Q.itens.indexOf(it), r = R && R.items[i], g = r && r.shape;
+          if (!g) return "";
+          var L = ["*Espelho " + SHN[g.type] + " – peça " + (i + 1) + "*", "Medidas: " + cm(g.W) + " × " + cm(g.H) + " cm (largura × altura)" + (r.sheet.n > 1 ? " · " + r.sheet.n + " peças" : "")];
+          if (g.a != null) L.push("Altura do arco: " + cm(g.a) + " cm");
+          if (g.r != null) L.push("Raio dos cantos: " + cm(g.r) + " cm");
+          L.push("Área real: " + dec(g.area / 1e4, 3) + " m² · área cobrada: " + dec(r.areaBill / r.sheet.n, 3) + " m²");
+          L.push("Perímetro: " + dec(g.perim / 100) + " m" + (g.curved ? " (" + dec(g.curved / 100) + " m em curva)" : ""));
+          var ex = [it.bis ? "bisotê" : "", it.lap ? "lapidação" : "", it.led ? "LED traseiro" : "", it.mold ? "moldura" : ""].filter(Boolean);
+          if (ex.length) L.push("Acabamento: " + ex.join(", "));
+          if (prices.cfg.nome) L.push(prices.cfg.nome + (prices.cfg.fone ? " · " + prices.cfg.fone : ""));
+          return L.join("\n");
+        }
+        function shareShape(it, msg) {
+          var m = model(it);
+          if (!m || !m.shape) { say(msg, "Molde o formato e informe largura e altura primeiro.", true); return; }
+          var text = shapeText(it), name = "espelho-" + m.shape.type + ".png", d = String(Q.cliente.fone || "").replace(/\D/g, ""), can = false;
+          if (d.length === 10 || d.length === 11) d = "55" + d;
+          var wa = "https://wa.me/" + (d.length >= 12 ? d : "") + "?text=" + encodeURIComponent(text);
+          try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([""], name, { type: "image/png" })] })); } catch (e) { can = false; }
+          if (!can) window.open(wa, "_blank", "noopener");
+          svgCanvas(techSVG(m, 0), function (cv) {
+            function fallback() {
+              savePNG(cv, name); say(msg, "Imagem baixada. Anexe na conversa: ");
+              msg.appendChild(h("a", { class: "link", href: wa, target: "_blank", rel: "noopener" }, ["abrir WhatsApp"]));
+            }
+            if (!can) { fallback(); return; }
+            cv.toBlob(function (bl) {
+              navigator.share({ files: [new File([bl], name, { type: "image/png" })], text: text, title: "Desenho do espelho" })
+                .then(function () { say(msg, "Desenho enviado."); })
+                .catch(function (e) { if (e && e.name === "AbortError") say(msg, ""); else fallback(); });
+            }, "image/png");
+          }, msg);
+        }
+
+        // ---------- live update ----------
+        var R = null, draftTimer = null;
+        function update() {
+          if (!Q) return;
+          R = calcOrder();
+          Q.itens.forEach(function (it, i) {
+            var card = $("items").querySelector('[data-uid="' + it.uid + '"]'); if (!card) return;
+            var r = R.items[i];
+            drawResult(card.querySelector("[data-res]"), it, r);
+            if (dstate(it).open) renderStage(it);
+            if (dstate(it).sk) drawSketch(it);
+            [["w", r.badW], ["h", r.badH], ["qty", r.badQ], ["folhas", r.badF]].forEach(function (b) {
+              var inp = card.querySelector('[data-k="' + b[0] + '"]');
+              if (inp) inp.parentNode.classList.toggle("is-bad", !!b[1] && (inp.value !== "" || b[0] === "qty" || b[0] === "folhas"));
+            });
+          });
+          $("fFinal").textContent = brl(R.preco);
+          $("dockPrice").textContent = brl(R.preco);
+          $("fSub").textContent = (R.area > 0 ? brl(R.porM2) + " por m² em média · " : "") +
+            (R.desc ? "à vista " + brl(R.avista) + " · " : "") + (R.n > 1 ? R.n + "× de " + brl(R.parcela) : "");
+          $("sCusto").textContent = brl(R.custo);
+          $("sLucro").textContent = brl(R.lucro);
+          $("sLucroL").textContent = "Lucro (" + dec(R.preco ? R.lucro / R.preco * 100 : 0, 1) + "% do preço)";
+          $("sImp").textContent = brl(R.impR);
+          var pw = $("pctWarn");
+          pw.hidden = !R.pctBad;
+          pw.textContent = "Impostos + comissão + margem somam " + dec(R.pct, 0) + "%. Precisa ser menos de 100%.";
+          var dl = $("tRows"); clear(dl);
+          dl.appendChild(row("Soma dos custos das peças", null, brl(R.soma)));
+          dl.appendChild(row("Deslocamento / frete", null, brl(R.desloc)));
+          dl.appendChild(row("Outros custos", null, brl(R.outros)));
+          dl.appendChild(row("Custo total", null, brl(R.custo)));
+          dl.appendChild(row("Impostos", dec(R.imp, 1) + "% do preço", brl(R.impR)));
+          if (R.comR) dl.appendChild(row("Comissão / cartão", dec(R.com, 1) + "% do preço", brl(R.comR)));
+          dl.appendChild(row("Lucro", "margem pedida " + dec(R.mar, 1) + "%", brl(R.lucro)));
+          if (Q.order.arred) dl.appendChild(row("Preço antes de arredondar", null, brl(R.bruto)));
+          dl.appendChild(row("Preço médio por m²", dec(R.area, 2) + " m² de vidro", brl(R.porM2)));
+          if (R.desc) dl.appendChild(row("À vista", dec(R.desc, 1) + "% de desconto", brl(R.avista)));
+          if (R.n > 1) dl.appendChild(row("Parcelado", R.n + "× de " + brl(R.parcela) + (R.juros ? ", juros " + dec(R.juros, 1) + "% a.m." : " sem juros"), brl(R.totalParc)));
+          dl.appendChild(row("Preço final do cliente", null, brl(R.preco), true));
+          $("altNote").textContent = Q.order.metodo === "markup"
+            ? "Markup sobre o custo: custo × (1 + " + dec(R.pct, 0) + "%). Pela margem sobre o preço seria " + brl(R.alt) + ", com o lucro de " + dec(R.mar, 0) + "% garantido."
+            : "Preço = custo ÷ (1 − " + dec(R.pct, 0) + "%). Com markup simples sobre o custo seria " + brl(R.alt) + ", e o lucro real ficaria menor.";
+          [].forEach.call($("metodo").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-m") === Q.order.metodo)); });
+          $("shopLine").textContent = [prices.cfg.nome, prices.cfg.cidade].filter(Boolean).join(" · ");
+          renderClient();
+          var wa = waHref();
+          $("waLink").href = wa; $("waLink2").href = wa;
+          scheduleDraft();
+        }
+
+        // ---------- draft: kept in the Hark account when signed in, else on this device if storage allows ----------
+        var lastDraft = null, draftReady = false;
+        function draftValue() { return Q && !Q.exemplo ? Q : null; }
+        function saveDraftNow() {
+          clearTimeout(draftTimer); draftTimer = null;
+          if (!draftReady) return;
+          var d = draftValue(), s = JSON.stringify(d);
+          if (s === lastDraft) return;
+          lastDraft = s;
+          LS.set("orcvid-draft", d);
+          if (remote && !anon) {
+            try { window.Hark.app.run("save_draft", { draft: d ? clone(d) : null }).catch(function () { lastDraft = null; }); } catch (e) { lastDraft = null; }
+          }
+        }
+        function scheduleDraft() {
+          if (!draftReady) return;
+          clearTimeout(draftTimer);
+          draftTimer = setTimeout(saveDraftNow, remote ? 3000 : 400);
+        }
+        doc.addEventListener("visibilitychange", function () { if (doc.visibilityState === "hidden" && draftTimer) saveDraftNow(); });
+        window.addEventListener("pagehide", function () { if (draftTimer) saveDraftNow(); });
+
+        // ---------- client quote ----------
+        function itemDesc(it) {
+          var p = findPiece(it.piece), g = findGlass(it.glass), cor = CORES.filter(function (c) { return c[0] === it.cor; })[0];
+          var parts = [(g ? g.name : "Vidro") + " " + thickLabel(it.thick) + (g && g.cor ? " " + cor[1].toLowerCase() : ""),
+            (it.shape && isMirror(p) ? "formato " + shapeLabel(it).toLowerCase() + ", " : "") + cm(n0(it.w)) + " × " + cm(n0(it.h)) + " cm"];
+          if (n0(it.folhas) > 1) parts.push(Math.round(n0(it.folhas)) + " folhas");
+          parts.push("Qtd " + Math.round(n0(it.qty)));
+          var ex = [];
+          if (isMirror(p) && it.led) ex.push("LED traseiro"); if (isMirror(p) && it.mold) ex.push("moldura");
+          if (it.lap) ex.push("lapidação"); if (it.bis) ex.push("bisotê"); if (it.jat) ex.push("jateado"); if (it.pel) ex.push("película");
+          if (n0(it.furos) > 0) ex.push(Math.round(n0(it.furos)) + " furo(s)"); if (n0(it.recortes) > 0) ex.push(Math.round(n0(it.recortes)) + " recorte(s)");
+          return { name: p ? p.name : "Peça", line: parts.join(" · "), extra: ex.join(", ") };
+        }
+        function payText() {
+          var t = [];
+          if (R.desc) t.push("À vista: " + brl(R.avista) + " (" + dec(R.desc, 0) + "% de desconto)");
+          if (R.n > 1) t.push("Parcelado: " + R.n + "× de " + brl(R.parcela) + (R.juros ? " (total " + brl(R.totalParc) + ")" : " sem juros"));
+          if (!t.length) t.push("À vista: " + brl(R.preco));
+          return t;
+        }
+        function renderClient() {
+          var c = prices.cfg, box = $("clientDoc"); clear(box);
+          var top = h("div", { class: "x-doc__top" }, [
+            h("div", null, [h("h2", null, [c.nome || "Vidraçaria"]),
+              h("p", null, [[c.fone ? "WhatsApp " + c.fone : "", c.cnpj ? "CNPJ " + c.cnpj : "", c.cidade].filter(Boolean).join(" · ")])]),
+            h("div", null, [Q.exemplo ? h("p", null, [h("span", { class: "chip chip--solid" }, ["EXEMPLO"])]) : null,
+              h("p", null, ["Orçamento nº " + Q.id.slice(-5).toUpperCase()]), h("p", null, ["Data " + fmtDate(Q.data)])])
+          ]);
+          box.appendChild(top);
+          box.appendChild(h("dl", { class: "x-meta" }, [
+            h("div", null, [h("dt", null, ["Cliente"]), h("dd", null, [Q.cliente.nome || "—"])]),
+            Q.cliente.fone ? h("div", null, [h("dt", null, ["Telefone"]), h("dd", null, [Q.cliente.fone])]) : null,
+            Q.cliente.end ? h("div", null, [h("dt", null, ["Endereço"]), h("dd", null, [Q.cliente.end])]) : null
+          ]));
+          var dl = h("dl");
+          Q.itens.forEach(function (it, i) {
+            if (!R.items[i].ok) return;
+            var d = itemDesc(it);
+            dl.appendChild(row((i + 1) + ". " + d.name, d.line + (d.extra ? " · " + d.extra : ""), brl(R.itemPrice[i])));
+          });
+          if (R.desloc + R.outros > 0) dl.appendChild(row("Deslocamento e outros custos incluídos nos itens", null, ""));
+          dl.appendChild(row("Total", null, brl(R.preco), true));
+          box.appendChild(h("div", { class: "breakdown" }, [dl]));
+          var figs = h("div", { class: "x-figs" });
+          Q.itens.forEach(function (it, i) {
+            var m = R.items[i].ok && model(it); if (!m) return;
+            figs.appendChild(h("figure", null, [clientSVG(m, 0), h("figcaption", null, [(i + 1) + ". " + m.name + (m.shape ? " " + SHN[m.shape.type].toLowerCase() : "") + " · " + cm(m.W) + " × " + cm(m.H) + " cm" + (FRAMED[m.kind] ? " · alumínio " + m.aluName.toLowerCase() : "")])]));
+          });
+          if (figs.firstChild) { box.appendChild(figs); box.appendChild(h("p", { class: "fineprint" }, ["Desenho ilustrativo, proporcional às medidas informadas."])); }
+          var pay = payText();
+          box.appendChild(h("dl", { class: "x-meta" }, [
+            h("div", null, [h("dt", null, ["Forma de pagamento"]), h("dd", null, [pay.join("\n")])]),
+            h("div", null, [h("dt", null, ["Prazo de entrega"]), h("dd", null, [c.prazo || "—"])]),
+            h("div", null, [h("dt", null, ["Validade"]), h("dd", null, [n0(c.validade) + " dias (até " + addDays(Q.data, n0(c.validade)) + ")"])]),
+            h("div", null, [h("dt", null, ["Garantia"]), h("dd", null, [c.garantia || "—"])]),
+            Q.cliente.obs ? h("div", null, [h("dt", null, ["Observações"]), h("dd", null, [Q.cliente.obs])]) : null
+          ]));
+          if (!R.items.some(function (r) { return r.ok; })) box.appendChild(h("p", { class: "x-warn" }, ["Preencha as medidas das peças na aba Novo."]));
+        }
+        function waHref() {
+          var c = prices.cfg, L = [];
+          L.push("*Orçamento – " + (c.nome || "Vidraçaria") + "*");
+          if (Q.cliente.nome) L.push("Cliente: " + Q.cliente.nome);
+          L.push("Data: " + fmtDate(Q.data));
+          L.push("");
+          Q.itens.forEach(function (it, i) {
+            if (!R.items[i].ok) return;
+            var d = itemDesc(it);
+            L.push((i + 1) + ") " + d.name + " – " + d.line + " – " + brl(R.itemPrice[i]));
+          });
+          L.push("");
+          L.push("*Total: " + brl(R.preco) + "*");
+          payText().forEach(function (t) { L.push(t); });
+          L.push("Prazo de entrega: " + c.prazo);
+          L.push("Validade: " + n0(c.validade) + " dias");
+          L.push("Garantia: " + c.garantia);
+          if (Q.cliente.obs) L.push("Obs.: " + Q.cliente.obs);
+          if (c.fone) L.push("Contato: " + c.fone);
+          var d = String(Q.cliente.fone || "").replace(/\D/g, "");
+          if (d.length === 10 || d.length === 11) d = "55" + d;
+          return "https://wa.me/" + (d.length >= 12 ? d : "") + "?text=" + encodeURIComponent(L.join("\n"));
+        }
+
+        // ---------- client list (final prices only) ----------
+        function mt(v) { return dec(n0(v) / 100, 2); }
+        function listDesc(it) {
+          var p = findPiece(it.piece), g = findGlass(it.glass), cor = CORES.filter(function (c) { return c[0] === it.cor; })[0] || CORES[0];
+          var parts = [p ? p.name : "Peça"];
+          parts.push([g ? g.name : "Vidro", g && g.cor ? cor[1].toLowerCase() : "", thickLabel(it.thick)].filter(Boolean).join(" "));
+          parts.push((it.shape && isMirror(p) ? "formato " + shapeLabel(it).toLowerCase() + ", " : "") + mt(it.w) + " × " + mt(it.h) + " m");
+          if (n0(it.folhas) > 1) parts.push(Math.round(n0(it.folhas)) + " folhas");
+          var ex = itemDesc(it).extra; if (ex) parts.push(ex);
+          parts.push(Math.round(n0(it.qty)) + " un.");
+          return parts.join(" — ");
+        }
+        function spread(total, items) {
+          var soma = items.reduce(function (s, r) { return s + (r.ok ? r.sub : 0); }, 0), acc = 0, last = -1;
+          items.forEach(function (r, k) { if (r.ok) last = k; });
+          return items.map(function (r, k) {
+            if (!r.ok || soma <= 0) return 0;
+            if (k === last) return Math.round((total - acc) * 100) / 100;
+            var v = Math.round(total * r.sub / soma * 100) / 100; acc += v; return v;
+          });
+        }
+        function buildList(src, savedTotal) {
+          var keep = Q, out;
+          try {
+            if (src !== Q) {
+              Q = clone(src);
+              Q.cliente = Object.assign({ nome: "", fone: "", end: "", obs: "" }, Q.cliente || {});
+              Q.order = Object.assign(newQuote().order, Q.order || {});
+              Q.itens = (Q.itens || []).map(function (it) { return Object.assign(newItem(it.piece || prices.pieces[0].id), it); });
+            }
+            var r = calcOrder(), c = prices.cfg;
+            var total = savedTotal != null && isFinite(savedTotal) && savedTotal > 0 ? Math.round(savedTotal * 100) / 100 : r.preco;
+            var each = spread(total, r.items), lines = [], n = 0;
+            Q.itens.forEach(function (it, i) { if (r.items[i].ok) lines.push({ n: ++n, desc: listDesc(it), price: brl(each[i]) }); });
+            var val = n0(c.validade);
+            out = { lines: lines, total: brl(total), shop: c.nome || "Vidraçaria", client: Q.cliente.nome || "", fone: Q.cliente.fone || "",
+              date: fmtDate(Q.data), prazo: c.prazo || "", validade: val > 0 ? val + " dias (até " + addDays(Q.data, val) + ")" : "" };
+          } finally { Q = keep; }
+          return out;
+        }
+        function listText(L) {
+          var t = ["Orçamento – " + L.shop];
+          if (L.client) t.push("Cliente: " + L.client);
+          if (L.date) t.push("Data: " + L.date);
+          t.push("");
+          L.lines.forEach(function (x) { t.push(x.n + ". " + x.desc + " — " + x.price); t.push(""); });
+          t.push("TOTAL: " + L.total);
+          if (L.prazo) t.push("Prazo de entrega: " + L.prazo);
+          if (L.validade) t.push("Validade: " + L.validade);
+          return t.join("\n");
+        }
+        var listCur = null, listOpener = null;
+        function openList(src, savedTotal) {
+          var L = buildList(src, savedTotal), body = $("listBody"); clear(body);
+          listCur = { L: L, text: listText(L) };
+          body.appendChild(h("div", { class: "x-ltop" }, [h("h3", null, [L.shop]),
+            h("p", null, [[L.client ? "Cliente: " + L.client : "", L.date ? "Data: " + L.date : ""].filter(Boolean).join(" · ")])]));
+          if (L.lines.length) body.appendChild(h("ol", { class: "x-list" }, L.lines.map(function (x) {
+            return h("li", null, [h("span", null, [x.n + ". " + x.desc]), h("b", null, [x.price])]);
+          })));
+          else body.appendChild(h("p", { class: "x-warn" }, ["Preencha as medidas das peças para gerar a lista."]));
+          body.appendChild(h("div", { class: "x-ltotal" }, [h("span", null, ["TOTAL"]), h("strong", null, [L.total])]));
+          var meta = [L.prazo ? "Prazo de entrega: " + L.prazo : "", L.validade ? "Validade: " + L.validade : ""].filter(Boolean);
+          if (meta.length) body.appendChild(h("p", { class: "x-lmeta" }, [meta.join("\n")]));
+          var d = String(L.fone).replace(/\D/g, "");
+          if (d.length === 10 || d.length === 11) d = "55" + d;
+          $("listWa").href = "https://wa.me/" + (d.length >= 12 ? d : "") + "?text=" + encodeURIComponent(listCur.text);
+          $("listBox").value = listCur.text;
+          $("listBoxWrap").hidden = true;
+          say($("listNote"), "");
+          listOpener = doc.activeElement;
+          $("listModal").hidden = false;
+          doc.body.style.overflow = "hidden";
+          $("listCopy").focus();
+        }
+        function closeList() {
+          $("listModal").hidden = true;
+          doc.body.style.overflow = "";
+          doc.body.classList.remove("x-printing");
+          if (listOpener && listOpener.focus) { try { listOpener.focus(); } catch (e) { /* ok */ } }
+        }
+        function showListBox(text) {
+          $("listBoxWrap").hidden = false;
+          say($("listNote"), text);
+          var ta = $("listBox"); ta.focus(); ta.select();
+        }
+        $("listBtn").addEventListener("click", function () { openList(Q); });
+        $("listBtn2").addEventListener("click", function () { openList(Q); });
+        $("listClose").addEventListener("click", closeList);
+        $("listModal").addEventListener("click", function (e) { if (e.target === e.currentTarget) closeList(); });
+        doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("listModal").hidden) closeList(); });
+        $("listCopy").addEventListener("click", function () {
+          var text = listCur ? listCur.text : "";
+          var fail = function () { showListBox("Não deu para copiar aqui. Selecione o texto abaixo e copie."); };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { say($("listNote"), "Lista copiada. Cole no WhatsApp ou onde quiser."); }, fail);
+            else fail();
+          } catch (e) { fail(); }
+        });
+        $("listWa").addEventListener("click", function () {
+          showListBox("Se o WhatsApp não abrir, copie o texto abaixo e cole na conversa.");
+        });
+        $("listPrint").addEventListener("click", function () {
+          doc.body.classList.add("x-printing");
+          setTimeout(function () {
+            try { window.print(); } catch (e) { doc.body.classList.remove("x-printing"); showListBox("Não deu para imprimir aqui. Copie o texto abaixo."); }
+          }, 80);
+        });
+        window.addEventListener("afterprint", function () { doc.body.classList.remove("x-printing"); });
+
+        // ---------- Novo tab controls ----------
+        function fillForm() {
+          [].forEach.call(doc.querySelectorAll("[data-c]"), function (el) { el.value = Q.cliente[el.getAttribute("data-c")] || ""; });
+          [].forEach.call(doc.querySelectorAll("[data-o]"), function (el) {
+            var k = el.getAttribute("data-o");
+            if (el.type === "checkbox") el.checked = !!Q.order[k]; else el.value = fmtIn(Q.order[k]);
+          });
+          $("qStatus").value = Q.status || "aberto";
+          var saved = quotes.some(function (q) { return q.id === Q.id; });
+          $("exBar").hidden = !Q.exemplo;
+          $("delQuote").hidden = !saved;
+          $("editNote").textContent = saved ? "Editando o orçamento de " + (Q.cliente.nome || "cliente sem nome") + " (" + fmtDate(Q.data) + ")." : "Os cálculos mudam enquanto você digita.";
+        }
+        [].forEach.call(doc.querySelectorAll("[data-c]"), function (el) {
+          el.addEventListener("input", function () { Q.cliente[el.getAttribute("data-c")] = el.value; update(); });
+        });
+        [].forEach.call(doc.querySelectorAll("[data-o]"), function (el) {
+          el.addEventListener(el.type === "checkbox" ? "change" : "input", function () {
+            var k = el.getAttribute("data-o");
+            Q.order[k] = el.type === "checkbox" ? el.checked : el.value;
+            el.parentNode.classList.toggle("is-bad", el.type !== "checkbox" && el.value !== "" && !(num(el.value) >= 0));
+            update();
+          });
+        });
+        $("metodo").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; Q.order.metodo = b.getAttribute("data-m"); update(); });
+        $("qStatus").addEventListener("change", function (e) { Q.status = e.target.value; });
+        $("addItem").addEventListener("click", function () {
+          var last = Q.itens[Q.itens.length - 1];
+          Q.itens.push(newItem(last ? last.piece : prices.pieces[0].id));
+          renderItems(); update();
+          var cards = $("items").children; cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+        function snapshot() {
+          var q = clone(Q);
+          q.total = R.preco; q.custo = R.custo; q.lucro = R.lucro;
+          q.resumo = Q.itens.map(function (it) { return itemDesc(it).name; }).join(", ");
+          return q;
+        }
+        $("saveQuote").addEventListener("click", function (e) {
+          var msg = $("saveMsg");
+          if (!R.items.some(function (r) { return r.ok; })) { say(msg, "Preencha as medidas de pelo menos uma peça.", true); return; }
+          if (R.items.some(function (r) { return !r.ok; })) { say(msg, "Corrija as peças marcadas em vermelho antes de salvar.", true); return; }
+          if (!Q.cliente.nome.trim()) { say(msg, "Informe o nome do cliente.", true); $("tab-novo").querySelector('[data-c="nome"]').focus(); return; }
+          api("save_quote", { id: Q.id, quote: snapshot() }, e.currentTarget, "Orçamento salvo.", msg).then(function (ok) { if (ok) fillForm(); });
+        });
+        $("seeClient").addEventListener("click", function () { showTab("cliente"); });
+        $("backEdit").addEventListener("click", function () { showTab("novo"); });
+        function doPrint() { showTab("cliente"); setTimeout(function () { window.print(); }, 80); }
+        $("printBtn").addEventListener("click", doPrint);
+        $("printBtn2").addEventListener("click", doPrint);
+        function askConfirm(slot, text, yes) {
+          clear(slot); slot.hidden = false;
+          slot.appendChild(h("span", null, [text]));
+          slot.appendChild(h("button", { type: "button", class: "btn", onclick: function () { slot.hidden = true; yes(); } }, ["Sim"]));
+          slot.appendChild(h("button", { type: "button", class: "btn", onclick: function () { slot.hidden = true; } }, ["Cancelar"]));
+        }
+        function blank() {
+          Q = newQuote(); fillForm(); renderItems(); update();
+          window.scrollTo({ top: 0 });
+        }
+        $("newQuote").addEventListener("click", function () {
+          askConfirm($("newConfirm"), "Limpar e começar um orçamento novo? O que não foi salvo será perdido.", function () { blank(); say($("saveMsg"), ""); });
+        });
+        function isSaved(id) { return quotes.some(function (q) { return q.id === id; }); }
+        $("delQuote").addEventListener("click", function (e) {
+          var btn = e.currentTarget, id = Q.id;
+          askConfirm($("newConfirm"), "Excluir o orçamento de " + (Q.cliente.nome || "sem nome") + "? Isso não pode ser desfeito.", function () {
+            api("delete_quote", { id: id }, btn, "Orçamento excluído.", $("saveMsg")).then(function (ok) { if (ok) blank(); });
+          });
+        });
+        function sampleQuote() {
+          var q = newQuote();
+          q.exemplo = true;
+          q.cliente = { nome: "Maria Souza (exemplo)", fone: "(68) 99999-0000", end: "Rua das Flores, 120 – Rio Branco/AC", obs: "" };
+          function I(pid, o) { var it = newItem(findPiece(pid) ? pid : prices.pieces[0].id); return Object.assign(it, o); }
+          q.itens = [
+            I("jc2", { glass: "temperado", thick: "8 mm", cor: "verde", w: "150", h: "120", qty: "1" }),
+            I("boxf", { glass: "temperado", thick: "8 mm", cor: "incolor", w: "120", h: "190", qty: "1" }),
+            I("basc", { glass: "temperado", thick: "6 mm", cor: "incolor", jat: true, w: "60", h: "40", qty: "1" }),
+            I("espelho", { glass: "espelho", thick: "4 mm", bis: true, w: "80", h: "100", qty: "1", shape: { type: "capela", af: 0.4, rf: 0.12 } }),
+            I("porta", { glass: "temperado", thick: "10 mm", cor: "fume", w: "90", h: "210", qty: "1", furos: "1", recortes: "1" })
+          ];
+          Object.assign(q.order, { impostos: "6", margem: "30", comissao: "0" });
+          return q;
+        }
+        $("loadEx").addEventListener("click", function () {
+          askConfirm($("exConfirm"), "Carregar o orçamento de exemplo? O que não foi salvo será perdido.", function () {
+            Q = sampleQuote(); fillForm(); renderItems(); update(); say($("saveMsg"), "Exemplo carregado.");
+          });
+        });
+        $("discardEx").addEventListener("click", function () {
+          askConfirm($("exConfirm"), "Descartar o orçamento de exemplo?", function () {
+            var id = Q.id;
+            if (isSaved(id) && !(remote && anon)) api("delete_quote", { id: id }, null, "", $("saveMsg"));
+            blank(); say($("saveMsg"), "Exemplo descartado.");
+          });
+        });
+        function openQuote(q, asCopy) {
+          Q = clone(q);
+          Q.cliente = Object.assign({ nome: "", fone: "", end: "", obs: "" }, Q.cliente || {});
+          Q.order = Object.assign(newQuote().order, Q.order || {});
+          Q.itens = (Q.itens || []).map(function (it) { return Object.assign(newItem(it.piece || prices.pieces[0].id), it); });
+          if (!Q.itens.length) Q.itens = [newItem(prices.pieces[0].id)];
+          if (asCopy) { Q.id = uid("q"); Q.data = today(); Q.status = "aberto"; Q.cliente.nome = (Q.cliente.nome || "") + " (cópia)"; }
+          delete Q.total; delete Q.custo; delete Q.lucro; delete Q.resumo;
+          fillForm(); renderItems(); update(); say($("saveMsg"), "");
+        }
+
+        // ---------- tabs ----------
+        function showTab(name) {
+          ["novo", "cliente", "precos", "salvos"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+          [].forEach.call(doc.querySelectorAll("[data-tab]"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === name)); });
+          if (name === "salvos") renderSaved();
+          window.scrollTo({ top: 0 });
+        }
+        [].forEach.call(doc.querySelectorAll("[data-tab]"), function (b) { b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); }); });
+
+        // ---------- saved quotes ----------
+        var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        function renderSaved() {
+          var month = today().slice(0, 7), aprov = 0, nAprov = 0;
+          quotes.forEach(function (q) { if (q.status === "aprovado" && String(q.data).slice(0, 7) === month) { aprov += n0(q.total); nAprov++; } });
+          $("mAprov").textContent = brl(aprov);
+          $("mAprovL").textContent = "Aprovados em " + MESES[+month.slice(5, 7) - 1] + " (" + nAprov + ")";
+          $("mAberto").textContent = String(quotes.filter(function (q) { return q.status === "aberto"; }).length);
+          $("mTotal").textContent = String(quotes.length);
+          [].forEach.call($("filter").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === filter)); });
+          var list = $("quoteList"); clear(list);
+          var shown = quotes.filter(function (q) { return filter === "todos" || q.status === filter; });
+          if (!shown.length) { list.appendChild(h("li", null, [h("span", { class: "checklist__item" }, [quotes.length ? "Nenhum orçamento com este status." : "Nenhum orçamento salvo ainda.", h("small", null, ["Monte um orçamento na aba Novo e toque em Salvar."])])])); return; }
+          shown.forEach(function (q) {
+            var cl = q.cliente || {}, li = h("li", { class: q.status === "recusado" ? "is-done" : "" });
+            li.appendChild(h("span", { class: "checklist__item" }, [cl.nome || "Sem nome", q.exemplo ? " " : null, q.exemplo ? h("span", { class: "chip chip--solid" }, ["EXEMPLO"]) : null, h("small", null, [[fmtDate(q.data), cl.fone, q.resumo].filter(Boolean).join(" · ")])]));
+            li.appendChild(h("span", { class: "chip" + (q.status === "aprovado" ? " chip--solid" : "") }, [STATUS[q.status] || "Em aberto"]));
+            li.appendChild(h("span", { class: "checklist__note" }, [brl(n0(q.total))]));
+            var conf = h("div", { class: "x-confirm", hidden: true });
+            var acts = h("div", { class: "x-acts" }, [
+              h("button", { type: "button", class: "btn", onclick: function () { openQuote(q); showTab("novo"); } }, ["Abrir"]),
+              h("button", { type: "button", class: "btn", onclick: function () { openList(q, n0(q.total)); } }, ["Gerar lista para o cliente"]),
+              h("button", { type: "button", class: "btn x-save", onclick: function (e) {
+                openQuote(q, true);
+                api("save_quote", { id: Q.id, quote: snapshot() }, e.currentTarget, "Cópia salva e aberta.", $("saveMsg")).then(function (ok) { if (ok) { fillForm(); showTab("novo"); } else say($("listMsg"), $("saveMsg").textContent, true); });
+              } }, ["Duplicar"]),
+              h("select", { class: "x-save", "aria-label": "Status", value: q.status || "aberto", onchange: function (e) {
+                api("set_status", { id: q.id, status: e.target.value }, e.target, "Status atualizado.", $("listMsg"));
+              } }, Object.keys(STATUS).map(function (k) { return h("option", { value: k }, [STATUS[k]]); })),
+              h("button", { type: "button", class: "btn x-save", onclick: function () {
+                askConfirm(conf, "Excluir o orçamento de " + (cl.nome || "sem nome") + "? Isso não pode ser desfeito.", function () {
+                  api("delete_quote", { id: q.id }, null, "Orçamento excluído.", $("listMsg")).then(function (ok) {
+                    if (ok && Q.id === q.id) { blank(); showTab("salvos"); }
+                  });
+                });
+              } }, ["Excluir orçamento"]),
+              conf
+            ]);
+            li.appendChild(acts);
+            list.appendChild(li);
+          });
+        }
+        $("filter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; filter = b.getAttribute("data-f"); renderSaved(); });
+
+        // ---------- price table ----------
+        function dirty(rerender) {
+          pricesDirty = true;
+          say($("priceMsg"), remote && anon ? "Alterações valem só nesta visita." : "Alterações ainda não salvas.");
+          if (rerender) renderItems();
+          update();
+        }
+        function pNum(obj, k, label) {
+          return field(label, txt(obj[k], function (e) { obj[k] = num(e.target.value); e.target.parentNode.classList.toggle("is-bad", e.target.value !== "" && !(num(e.target.value) >= 0)); dirty(); }, "decimal", { onchange: function () { renderItems(); update(); } }));
+        }
+        function pTxt(obj, k, label) { return field(label, txt(obj[k], function (e) { obj[k] = e.target.value; dirty(); }, "text", { onchange: function () { renderItems(); update(); } })); }
+        function renderPrices() {
+          var c = prices.cfg, box = $("pCfg"); clear(box);
+          [["nome", "Nome da vidraçaria"], ["fone", "Telefone / WhatsApp"], ["cnpj", "CNPJ (opcional)"], ["cidade", "Cidade"]].forEach(function (f) { box.appendChild(pTxt(c, f[0], f[1])); });
+          [["impostos", "Impostos % (padrão)"], ["comissao", "Comissão/cartão % (padrão)"], ["margem", "Margem de lucro % (padrão)"],
+            ["perdaComum", "Perda % comum/laminado"], ["perdaTemp", "Perda % temperado"], ["areaMin", "Área mínima por folha (m²)"],
+            ["transpasse", "Transpasse por junção (cm)"], ["validade", "Validade (dias)"]].forEach(function (f) { box.appendChild(pNum(c, f[0], f[1])); });
+          box.appendChild(field("Arredondamento do temperado", sel([["1", "1 cm"], ["5", "5 cm"], ["10", "10 cm"]], String(n0(c.arred) || 5), function (e) { c.arred = +e.target.value; dirty(); })));
+          box.appendChild(pTxt(c, "prazo", "Prazo de entrega"));
+          box.appendChild(pTxt(c, "garantia", "Garantia"));
+          box.appendChild(check("Arredondar preço final para R$ 5 (padrão)", c.arredPreco, function (e) { c.arredPreco = e.target.checked; dirty(); }));
+          box.appendChild(h("p", { class: "x-note" }, ["Impostos, margem e arredondamento valem para os próximos orçamentos; no orçamento aberto, ajuste em Custos."]));
+
+          var gb = $("pGlass"); clear(gb);
+          prices.glasses.forEach(function (g) {
+            var rows = h("div", { class: "x-block" });
+            g.thick.forEach(function (t) {
+              rows.appendChild(h("div", { class: "x-trow" }, [
+                pTxt(t, "t", "Espessura"), pNum(t, "p", "R$ / m²"),
+                h("button", { type: "button", class: "x-x", "aria-label": "Remover espessura " + t.t, onclick: function () { g.thick = g.thick.filter(function (x) { return x !== t; }); dirty(true); renderPrices(); } }, ["×"])
+              ]));
+            });
+            gb.appendChild(h("details", { class: "x-details", open: true }, [
+              h("summary", null, [g.name || "Novo vidro", h("small", null, [g.thick.map(function (t) { return t.t + " " + brl(n0(t.p)); }).join(" · ")])]),
+              h("div", { class: "x-card" }, [
+                pTxt(g, "name", "Nome"),
+                h("div", { class: "x-checks" }, [
+                  check("Aceita cor (verde, fumê, bronze)", g.cor, function (e) { g.cor = e.target.checked; dirty(true); }),
+                  check("Temperado (sob medida, sem perda)", g.temp, function (e) { g.temp = e.target.checked; dirty(true); })
+                ]),
+                rows,
+                h("div", { class: "links" }, [
+                  h("button", { type: "button", class: "btn", onclick: function () { g.thick.push({ t: "Nova", p: 0 }); dirty(true); renderPrices(); gb.querySelectorAll("details")[prices.glasses.indexOf(g)].open = true; } }, ["+ Espessura"]),
+                  h("button", { type: "button", class: "btn", onclick: function () { prices.glasses = prices.glasses.filter(function (x) { return x !== g; }); dirty(true); renderPrices(); } }, ["Remover este vidro"])
+                ])
+              ])
+            ]));
+          });
+          var cb = $("pCores"); clear(cb);
+          [["verde", "Verde +%"], ["fume", "Fumê +%"], ["bronze", "Bronze +%"]].forEach(function (f) { cb.appendChild(pNum(prices.cores, f[0], f[1])); });
+
+          var pb = $("pPieces"); clear(pb);
+          var glassOpts = prices.glasses.map(function (x) { return [x.id, x.name]; });
+          prices.pieces.forEach(function (p) {
+            var g = findGlass(p.glass);
+            pb.appendChild(h("details", { class: "x-details" }, [
+              h("summary", null, [p.name || "Nova peça", h("small", null, [g ? g.name + " " + p.thick : "sem vidro"])]),
+              h("div", { class: "x-card" }, [
+                pTxt(p, "name", "Nome"),
+                h("div", { class: "x-grid" }, [
+                  field("Vidro padrão", sel(glassOpts, p.glass, function (e) { p.glass = e.target.value; var ng = findGlass(p.glass); p.thick = ng && ng.thick[0] ? ng.thick[0].t : ""; dirty(true); renderPrices(); })),
+                  field("Espessura padrão", sel(g ? g.thick.map(function (t) { return [t.t, t.t]; }) : [], p.thick, function (e) { p.thick = e.target.value; dirty(true); })),
+                  pNum(p, "folhas", "Folhas")
+                ]),
+                check("Folhas de correr", p.correr, function (e) { p.correr = e.target.checked; dirty(true); }),
+                h("div", { class: "x-grid" }, [
+                  field("Acabamento sugerido", sel([["", "Nenhum"], ["lapidacao", "Lapidação"], ["bisote", "Bisotê"]], p.acab || "", function (e) { p.acab = e.target.value; dirty(); })),
+                  field("Regra de segurança", sel([["", "Nenhuma"], ["box", "Box: temperado 8 mm"], ["porta", "Porta: temperado 10 mm"], ["guarda", "Guarda-corpo: laminado"], ["cobertura", "Cobertura: laminado"], ["fachada", "Fachada: laminado/refletivo"], ["janela", "Janela: evitar comum"], ["espelho", "Espelho"]], p.regra || "", function (e) { p.regra = e.target.value; dirty(); }))
+                ]),
+                h("div", { class: "links" }, [h("button", { type: "button", class: "btn", onclick: function () { prices.pieces = prices.pieces.filter(function (x) { return x !== p; }); dirty(true); renderPrices(); } }, ["Remover este tipo"])])
+              ])
+            ]));
+          });
+
+          var ab = $("pAcab"); clear(ab);
+          [["lapidacao", "Lapidação R$/m linear"], ["bisote", "Bisotê R$/m linear"], ["furo", "Furo R$ cada"], ["recorte", "Recorte R$ cada"],
+            ["jateamento", "Jateamento R$/m²"], ["pelicula", "Película R$/m²"], ["curvo", "Corte curvo/formato especial R$/m de curva"],
+            ["led", "LED traseiro R$/m de perímetro"], ["moldura", "Moldura R$/m de perímetro"], ["deslocamento", "Deslocamento padrão R$"]].forEach(function (f) { ab.appendChild(pNum(prices.acab, f[0], f[1])); });
+        }
+        $("addGlass").addEventListener("click", function () {
+          prices.glasses.push({ id: uid("g"), name: "Novo vidro", temp: false, cor: false, thick: [{ t: "4 mm", p: 0 }] });
+          dirty(true); renderPrices();
+          var d = $("pGlass").lastElementChild; d.open = true; d.scrollIntoView({ block: "center" });
+        });
+        $("addPiece").addEventListener("click", function () {
+          var g = prices.glasses[0];
+          prices.pieces.push(P(uid("p"), "Nova peça", g ? g.id : "", g && g.thick[0] ? g.thick[0].t : "", 1, false, ""));
+          dirty(true); renderPrices();
+          var d = $("pPieces").lastElementChild; d.open = true; d.scrollIntoView({ block: "center" });
+        });
+        $("savePrices").addEventListener("click", function (e) {
+          api("save_prices", { prices: prices }, e.currentTarget, "Tabela de preços salva.", $("priceMsg"));
+        });
+        $("resetPrices").addEventListener("click", function (e) {
+          var btn = e.currentTarget;
+          askConfirm($("resetConfirm"), "Voltar todos os preços e configurações para os valores de exemplo?", function () {
+            pricesDirty = false;
+            api("reset_prices", {}, btn, "Valores padrão restaurados.", $("priceMsg"));
+          });
+        });
+
+        // ---------- start ----------
+        function start(data, note) {
+          data = data || {};
+          prices = mergePrices(data.prices);
+          quotes = Array.isArray(data.quotes) ? data.quotes : [];
+          // Never open the sample by itself: only "Carregar orçamento de exemplo" loads it.
+          var draft = (remote && !data.anonymous) ? data.draft : LS.get("orcvid-draft");
+          if (draft && typeof draft === "object" && !draft.exemplo && Array.isArray(draft.itens)) openQuote(draft);
+          else Q = newQuote();
+          LS.set("orcvid-noexample", null);
+          applyData(data);
+          fillForm();
+          lastDraft = JSON.stringify(draftValue());
+          draftReady = true;
+          $("syncNote").textContent = note;
+        }
+        if (window.Hark && window.Hark.app) {
+          remote = true;
+          window.Hark.app.load().then(function (res) {
+            if (res && res.outcome === "saved") {
+              start(res.data, res.data && res.data.anonymous ? "Entre no Hark para salvar seus preços e orçamentos." : "Preços e orçamentos salvos na sua conta Hark.");
+            } else {
+              start({}, (res && res.refusal) || "Não foi possível carregar os dados salvos.");
+            }
+          }).catch(function (e) { start({}, errText(e) + " Os cálculos funcionam normalmente."); });
+        } else {
+          start(localData(), "Salvo só neste aparelho. Abra no Hark para guardar na sua conta.");
+        }
+      })();
+    </script>
+  </body>
+</html>

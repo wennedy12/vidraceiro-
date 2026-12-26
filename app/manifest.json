@@ -1,0 +1,23 @@
+{
+  "title": "Orçamento Vidraçaria",
+  "summary": "Tabela de preços e orçamentos salvos da vidraçaria.",
+  "refresh": null,
+  "sources": [],
+  "actions": {
+    "save_prices": { "example": { "prices": { "cfg": { "nome": "Vidraçaria Exemplo" } } }, "visitors": true },
+    "reset_prices": { "example": {}, "visitors": true },
+    "save_quote": {
+      "example": {
+        "id": "q-exemplo",
+        "quote": { "cliente": { "nome": "Maria", "fone": "68999990000", "end": "Rua A, 10", "obs": "" }, "itens": [], "status": "aberto", "data": "2025-01-10", "total": 1562.5 }
+      },
+      "visitors": true
+    },
+    "set_status": { "example": { "id": "q-exemplo", "status": "aprovado" }, "visitors": true },
+    "delete_quote": { "example": { "id": "q-exemplo" }, "visitors": true },
+    "save_draft": {
+      "example": { "draft": { "id": "q-rascunho", "cliente": { "nome": "Cliente", "fone": "", "end": "", "obs": "" }, "itens": [], "status": "aberto", "data": "2025-01-10" } },
+      "visitors": true
+    }
+  }
+}

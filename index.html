@@ -89,6 +89,9 @@
       .x-help { justify-self: start; }
       .x-help > summary { min-height: var(--tap); padding: 8px 14px; font: var(--type-label); color: var(--text-secondary); }
       .x-help > .cards { padding: 4px 18px 18px; }
+      .x-mrow { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,110px) minmax(0,130px) var(--tap); gap: 8px; align-items: end; }
+      .x-mrow .x-mtotal { font: var(--type-small); color: var(--text-secondary); padding-bottom: 12px; }
+      @media (max-width: 599px) { .x-mrow { grid-template-columns: minmax(0,1fr) minmax(0,84px) var(--tap); } .x-mrow .x-mprice { grid-column: 1 / 3; } }
       .x-trow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 120px) var(--tap); gap: 8px; align-items: end; }
       .x-restore { justify-self: start; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text-primary); font: var(--type-small); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
       .x-restore[hidden] { display: none; }
@@ -226,6 +229,19 @@
             <h3 class="x-h3">Peças</h3>
             <div class="x-block" id="items"></div>
             <div class="links"><button type="button" class="btn" id="addItem">+ Adicionar peça</button></div>
+          </div>
+
+          <div class="x-block">
+            <h3 class="x-h3">Peças e materiais</h3>
+            <p class="x-note">Ferragens, perfis, parafusos, silicone e outros itens comprados junto com o vidro. Escolha na lista, ajuste quantidade e preço.</p>
+            <div class="x-grid">
+              <label class="x-field"><span>Item</span><select id="matSel"></select></label>
+            </div>
+            <div class="links">
+              <button type="button" class="btn" id="addMat">+ Adicionar item</button>
+              <button type="button" class="btn" id="addMatAvulso">+ Item avulso</button>
+            </div>
+            <div class="x-block" id="matItems"></div>
           </div>
 
           <div class="x-block" id="totais">
@@ -381,6 +397,12 @@
           </div>
 
           <div class="x-block">
+            <h3 class="x-h3">Peças e materiais: preço de custo</h3>
+            <p class="x-note">Ferragens, perfis, vedação e fixação. Os itens novos entram com R$ 0,00: troque pelo preço do seu fornecedor e salve a tabela. No orçamento dá para ajustar o preço de cada item.</p>
+            <div class="x-block" id="pMats"></div>
+            <div class="links"><button type="button" class="btn" id="addMatPrice">+ Material</button></div>
+          </div>
+          <div class="x-block">
             <h3 class="x-h3">Características de cada vidro</h3>
             <div class="cards">
               <div><h3>Comum (float)</h3><p>Barato e pode ser cortado na obra. Quebra em pedaços cortantes.</p><ul><li>Janelas pequenas, quadros, vitrines internas</li><li>Não usar em portas, box ou guarda-corpo</li></ul></div>
@@ -392,7 +414,10 @@
               <div><h3>Aramado</h3><p>Tela metálica interna que segura os fragmentos.</p><ul><li>Áreas de incêndio, portas corta-fogo, coberturas industriais</li></ul></div>
               <div><h3>Refletivo</h3><p>Reduz o calor e dá privacidade durante o dia.</p><ul><li>Fachadas</li></ul></div>
               <div><h3>Jateado / acidado</h3><p>Fosco, dá privacidade.</p><ul><li>Divisórias, box, portas</li></ul></div>
-              <div><h3>Cores</h3><p>Verde, fumê e bronze reduzem a luz e o calor. Úteis no sol forte de Rio Branco.</p></div>
+              <div><h3>Serigrafado</h3><p>Desenho ou cor gravados com tinta cerâmica, geralmente temperado.</p><ul><li>Divisórias, fachadas, decoração</li></ul></div>
+              <div><h3>Insulado (vidro duplo)</h3><p>Duas lâminas com câmara de ar ou gás entre elas. Conforto térmico e acústico.</p><ul><li>Janelas e fachadas em local quente ou barulhento</li></ul></div>
+              <div><h3>Controle solar / low-e</h3><p>Revestimento que reduz calor e raios UV mantendo a luz.</p><ul><li>Fachadas e janelas com sol forte</li></ul></div>
+              <div><h3>Cores</h3><p>Verde, fumê, bronze e azul reduzem a luz e o calor. Úteis no sol forte de Rio Branco.</p></div>
             </div>
           </div>
         </section>
@@ -509,11 +534,12 @@
         function addDays(iso, n) { var p = String(iso).split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
         function uid(p) { return p + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
         var STATUS = { aberto: "Em aberto", aprovado: "Aprovado", recusado: "Recusado" };
-        var CORES = [["incolor", "Incolor"], ["verde", "Verde"], ["fume", "Fumê"], ["bronze", "Bronze"]];
+        var CORES = [["incolor", "Incolor"], ["verde", "Verde"], ["fume", "Fumê"], ["bronze", "Bronze"], ["azul", "Azul"]];
         function G(id, name, o, th) { return { id: id, name: name, temp: !!o.temp, cor: !!o.cor, thick: th.map(function (t) { return { t: t[0], p: t[1] }; }) }; }
         function P(id, name, glass, thick, folhas, correr, regra, acab) {
           return { id: id, name: name, glass: glass, thick: thick, folhas: folhas, correr: correr, regra: regra, acab: acab || "" };
         }
+        function M(id, grupo, nome, un) { return { id: id, grupo: grupo, nome: nome, un: un || "un", p: 0 }; }
         function cleanPiece(p) {
           var o = Object.assign({}, p);
           ["kit", "kitUn", "kitDesc", "mo", "moUn", "moMin", "inst"].forEach(function (k) { delete o[k]; });
@@ -521,18 +547,39 @@
         }
         var DEFAULTS = {
           glasses: [
-            G("comum", "Comum (float)", { cor: true }, [["3 mm", 70], ["4 mm", 85], ["5 mm", 105], ["6 mm", 125], ["8 mm", 170]]),
-            G("temperado", "Temperado", { cor: true, temp: true }, [["6 mm", 190], ["8 mm", 230], ["10 mm", 290]]),
-            G("laminado", "Laminado", { cor: true }, [["3+3 (6 mm)", 250], ["4+4 (8 mm)", 310], ["5+5 (10 mm)", 380]]),
-            G("templam", "Temperado laminado", { cor: true, temp: true }, [["4+4 (8 mm)", 420], ["5+5 (10 mm)", 500]]),
-            G("espelho", "Espelho prata", {}, [["3 mm", 120], ["4 mm", 145], ["6 mm", 210]]),
-            G("impresso", "Mini boreal / canelado", {}, [["4 mm", 110]]),
-            G("aramado", "Aramado", {}, [["6 mm", 230]]),
-            G("refletivo", "Refletivo", {}, [["4 mm", 160], ["6 mm", 210]]),
-            G("jateado", "Jateado / acidado", {}, [["4 mm", 190]]),
-            G("jateadotemp", "Jateado temperado", { temp: true }, [["8 mm", 290]])
+            G("comum", "Comum (float)", { cor: true }, [["2 mm", 0], ["3 mm", 70], ["4 mm", 85], ["5 mm", 105], ["6 mm", 125], ["8 mm", 170], ["10 mm", 0], ["12 mm", 0], ["15 mm", 0], ["19 mm", 0]]),
+            G("temperado", "Temperado", { cor: true, temp: true }, [["4 mm", 0], ["5 mm", 0], ["6 mm", 190], ["8 mm", 230], ["10 mm", 290], ["12 mm", 0], ["15 mm", 0], ["19 mm", 0]]),
+            G("laminado", "Laminado", { cor: true }, [["3+3 (6 mm)", 250], ["4+4 (8 mm)", 310], ["5+5 (10 mm)", 380], ["6+6 (12 mm)", 0], ["8+8 (16 mm)", 0], ["10+10 (20 mm)", 0]]),
+            G("templam", "Temperado laminado", { cor: true, temp: true }, [["4+4 (8 mm)", 420], ["5+5 (10 mm)", 500], ["6+6 (12 mm)", 0], ["8+8 (16 mm)", 0], ["10+10 (20 mm)", 0]]),
+            G("lamacustico", "Laminado acústico", { cor: true }, [["4+4 (8 mm)", 0], ["5+5 (10 mm)", 0], ["6+6 (12 mm)", 0]]),
+            G("lamestrutural", "Laminado estrutural (ionoplástico)", { cor: true }, [["5+5 (10 mm)", 0], ["6+6 (12 mm)", 0], ["8+8 (16 mm)", 0], ["10+10 (20 mm)", 0]]),
+            G("espelho", "Espelho prata", {}, [["3 mm", 120], ["4 mm", 145], ["5 mm", 0], ["6 mm", 210]]),
+            G("espelhobronze", "Espelho bronze", {}, [["4 mm", 0], ["6 mm", 0]]),
+            G("espelhofume", "Espelho fumê", {}, [["4 mm", 0], ["6 mm", 0]]),
+            G("impresso", "Mini boreal / canelado", {}, [["3 mm", 0], ["4 mm", 110], ["5 mm", 0]]),
+            G("canelado", "Canelado", {}, [["4 mm", 0], ["5 mm", 0]]),
+            G("pontilhado", "Impresso pontilhado / martelado", {}, [["4 mm", 0], ["5 mm", 0]]),
+            G("aramado", "Aramado", {}, [["6 mm", 230], ["7 mm", 0]]),
+            G("refletivo", "Refletivo", { cor: true }, [["4 mm", 160], ["5 mm", 0], ["6 mm", 210], ["8 mm", 0]]),
+            G("refletivotemp", "Refletivo temperado", { cor: true, temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("refletivolam", "Refletivo laminado", { cor: true }, [["4+4 (8 mm)", 0], ["5+5 (10 mm)", 0]]),
+            G("jateado", "Jateado / acidado", {}, [["4 mm", 190], ["5 mm", 0], ["6 mm", 0], ["8 mm", 0]]),
+            G("jateadotemp", "Jateado temperado", { temp: true }, [["6 mm", 0], ["8 mm", 290], ["10 mm", 0]]),
+            G("serigrafado", "Serigrafado", {}, [["4 mm", 0], ["6 mm", 0]]),
+            G("serigrafadotemp", "Serigrafado temperado", { temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("pintado", "Pintado / lacado", {}, [["4 mm", 0], ["6 mm", 0]]),
+            G("pintadotemp", "Pintado temperado", { temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("extraclear", "Extra clear (incolor especial)", {}, [["4 mm", 0], ["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("extracleartemp", "Extra clear temperado", { temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("lowe", "Controle solar / low-e", { cor: true }, [["4 mm", 0], ["5 mm", 0], ["6 mm", 0]]),
+            G("lowetemp", "Controle solar temperado", { cor: true, temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]]),
+            G("lowelam", "Controle solar laminado", { cor: true }, [["4+4 (8 mm)", 0], ["5+5 (10 mm)", 0]]),
+            G("insulado", "Insulado (vidro duplo)", { cor: true }, [["4+12+4 (20 mm)", 0], ["5+12+5 (22 mm)", 0], ["6+12+6 (24 mm)", 0]]),
+            G("insuladotemp", "Insulado temperado", { cor: true, temp: true }, [["6+12+6 (24 mm)", 0], ["8+12+8 (28 mm)", 0]]),
+            G("insuladollam", "Insulado laminado", { cor: true }, [["4+4+12+4 (24 mm)", 0], ["5+5+12+5 (27 mm)", 0]]),
+            G("curvo", "Curvo temperado", { cor: true, temp: true }, [["6 mm", 0], ["8 mm", 0], ["10 mm", 0]])
           ],
-          cores: { verde: 15, fume: 20, bronze: 20 },
+          cores: { verde: 15, fume: 20, bronze: 20, azul: 0 },
           pieces: [
             P("jc2", "Janela de correr 2 folhas", "temperado", "8 mm", 2, true, "janela"),
             P("jc4", "Janela de correr 4 folhas", "temperado", "8 mm", 4, true, "janela"),
@@ -550,9 +597,54 @@
             P("vitrine", "Vitrine / Balcão", "temperado", "8 mm", 1, false, ""),
             P("fachada", "Fachada / Pele de vidro", "laminado", "4+4 (8 mm)", 1, false, "fachada"),
             P("cob", "Cobertura de vidro", "laminado", "4+4 (8 mm)", 1, false, "cobertura"),
+            P("jc3", "Janela de correr 3 folhas", "temperado", "8 mm", 3, true, "janela"),
+            P("jabrir", "Janela de abrir", "temperado", "6 mm", 1, false, "janela"),
+            P("jguilhotina", "Janela guilhotina", "temperado", "6 mm", 2, false, "janela"),
+            P("jfixa", "Janela fixa / bandeira", "temperado", "6 mm", 1, false, "janela"),
+            P("portavv", "Porta vai e vem", "temperado", "10 mm", 2, false, "porta"),
+            P("boxabrir", "Box de abrir / articulado", "temperado", "8 mm", 1, false, "box"),
+            P("box3", "Box de correr 3 folhas", "temperado", "8 mm", 3, true, "box"),
+            P("sacada", "Fechamento de sacada / envidraçamento", "temperado", "10 mm", 4, true, ""),
+            P("pergolado", "Pergolado / cobertura", "laminado", "5+5 (10 mm)", 1, false, "cobertura"),
+            P("claraboia", "Claraboia", "laminado", "4+4 (8 mm)", 1, false, "cobertura"),
+            P("piso", "Piso de vidro", "lamestrutural", "10+10 (20 mm)", 1, false, ""),
+            P("aquario", "Aquário", "comum", "8 mm", 1, false, ""),
+            P("quadro", "Quadro / moldura com vidro", "comum", "3 mm", 1, false, ""),
+            P("portaarmario", "Porta de armário", "temperado", "6 mm", 1, false, ""),
             P("avulsa", "Peça avulsa (só o vidro)", "comum", "4 mm", 1, false, "")
           ],
           acab: { lapidacao: 12, bisote: 25, furo: 15, recorte: 30, jateamento: 60, pelicula: 80, deslocamento: 0, curvo: 20, led: 90, moldura: 60 },
+          catalogoV: 2,
+          materiais: [
+            M("dob-box", "Ferragens", "Dobradiça de box", "un"), M("dob-porta", "Ferragens", "Dobradiça pivotante de porta", "un"),
+            M("dob-comum", "Ferragens", "Dobradiça comum", "un"), M("puxador", "Ferragens", "Puxador", "un"),
+            M("fechadura", "Ferragens", "Fechadura", "un"), M("macaneta", "Ferragens", "Maçaneta", "un"),
+            M("trinco", "Ferragens", "Trinco / fecho", "un"), M("roldana-box", "Ferragens", "Roldana de box/janela", "un"),
+            M("roldana-porta", "Ferragens", "Roldana de porta de correr", "un"), M("guia", "Ferragens", "Guia de porta/janela", "un"),
+            M("botao-espelho", "Ferragens", "Botão/suporte de espelho", "un"), M("suporte-prat", "Ferragens", "Suporte de prateleira", "un"),
+            M("presilha", "Ferragens", "Presilha / clipe de vidro", "un"), M("conector-vv", "Ferragens", "Conector vidro-vidro", "un"),
+            M("conector-parede", "Ferragens", "Conector vidro-parede", "un"), M("torre-guarda", "Ferragens", "Torre/pino de guarda-corpo", "un"),
+            M("espacador-inox", "Ferragens", "Espaçador/prolongador inox", "un"), M("batente", "Ferragens", "Batente / limitador", "un"),
+            M("mola-porta", "Ferragens", "Mola de porta", "un"), M("fecho-mag", "Ferragens", "Fecho magnético", "un"),
+            M("kit-box", "Ferragens", "Kit ferragens de box", "kit"), M("kit-porta", "Ferragens", "Kit ferragens de porta", "kit"),
+            M("kit-janela", "Ferragens", "Kit ferragens de janela", "kit"), M("kit-sacada", "Ferragens", "Kit envidraçamento de sacada", "kit"),
+            M("perfil-u", "Perfis de alumínio", "Perfil U de alumínio", "m"), M("perfil-l", "Perfis de alumínio", "Cantoneira / perfil L", "m"),
+            M("perfil-h", "Perfis de alumínio", "Perfil H de alumínio", "m"), M("trilho-sup", "Perfis de alumínio", "Trilho superior", "m"),
+            M("trilho-inf", "Perfis de alumínio", "Trilho inferior", "m"), M("baguete", "Perfis de alumínio", "Baguete de alumínio", "m"),
+            M("requadro", "Perfis de alumínio", "Requadro de alumínio", "m"), M("perfil-box", "Perfis de alumínio", "Perfil de box", "m"),
+            M("perfil-sacada", "Perfis de alumínio", "Perfil de sacada", "m"), M("tubo-alu", "Perfis de alumínio", "Tubo de alumínio", "m"),
+            M("barra-alu", "Perfis de alumínio", "Barra chata de alumínio", "m"),
+            M("silicone-neutro", "Vedação e fixação", "Silicone neutro", "tubo"), M("silicone-acetico", "Vedação e fixação", "Silicone acético", "tubo"),
+            M("cola-espelho", "Vedação e fixação", "Cola para espelho", "tubo"), M("selante-pu", "Vedação e fixação", "Selante PU", "tubo"),
+            M("fita-dupla", "Vedação e fixação", "Fita dupla face", "m"), M("fita-vedacao", "Vedação e fixação", "Fita de vedação", "m"),
+            M("borracha-epdm", "Vedação e fixação", "Borracha EPDM / guarnição", "m"), M("vedacao-box", "Vedação e fixação", "Vedação de box (transparente)", "m"),
+            M("escova-vedacao", "Vedação e fixação", "Escova de vedação", "m"), M("calco", "Vedação e fixação", "Calço de vidro", "un"),
+            M("espacador", "Vedação e fixação", "Espaçador", "un"), M("parafuso", "Vedação e fixação", "Parafuso", "un"),
+            M("parafuso-inox", "Vedação e fixação", "Parafuso inox", "un"), M("bucha", "Vedação e fixação", "Bucha", "un"),
+            M("arruela", "Vedação e fixação", "Arruela", "un"), M("porca", "Vedação e fixação", "Porca", "un"),
+            M("rebite", "Vedação e fixação", "Rebite", "un"), M("massa-vidraceiro", "Vedação e fixação", "Massa de vidraceiro", "un"),
+            M("espuma-expansiva", "Vedação e fixação", "Espuma expansiva", "un")
+          ],
           cfg: {
             nome: "Minha Vidraçaria", fone: "", cnpj: "", cidade: "Rio Branco – AC",
             impostos: 6, comissao: 0, margem: 30, perdaComum: 10, perdaTemp: 0, arred: 5, areaMin: 0.25, transpasse: 5,
@@ -565,12 +657,27 @@
         function mergePrices(p) {
           var d = clone(DEFAULTS);
           if (!p || typeof p !== "object") return d;
+          var glasses = Array.isArray(p.glasses) && p.glasses.length ? clone(p.glasses) : d.glasses;
+          var pieces = Array.isArray(p.pieces) && p.pieces.length ? p.pieces.map(cleanPiece) : d.pieces;
+          var materiais = Array.isArray(p.materiais) ? clone(p.materiais) : null;
+          if (!(p.catalogoV >= 2)) {
+            // catalogo novo: completa vidros, espessuras, pecas e materiais que faltam, sem mexer nos precos salvos
+            d.glasses.forEach(function (dg) {
+              var g = glasses.filter(function (x) { return x.id === dg.id; })[0];
+              if (!g) { glasses.push(clone(dg)); return; }
+              g.thick = Array.isArray(g.thick) ? g.thick : [];
+              dg.thick.forEach(function (dt) { if (!g.thick.some(function (x) { return x.t === dt.t; })) g.thick.push(clone(dt)); });
+            });
+            d.pieces.forEach(function (dp) { if (!pieces.some(function (x) { return x.id === dp.id; })) pieces.push(clone(dp)); });
+            if (!materiais) materiais = d.materiais;
+            else d.materiais.forEach(function (dm) { if (!materiais.some(function (x) { return x.id === dm.id; })) materiais.push(clone(dm)); });
+          }
           return {
-            glasses: Array.isArray(p.glasses) && p.glasses.length ? p.glasses : d.glasses,
-            pieces: Array.isArray(p.pieces) && p.pieces.length ? p.pieces.map(cleanPiece) : d.pieces,
+            glasses: glasses, pieces: pieces, materiais: materiais || [],
             cores: Object.assign(d.cores, p.cores || {}),
             acab: Object.assign(d.acab, p.acab || {}),
-            cfg: Object.assign(d.cfg, p.cfg || {})
+            cfg: Object.assign(d.cfg, p.cfg || {}),
+            catalogoV: 2
           };
         }
         function findGlass(id) { return prices.glasses.filter(function (g) { return g.id === id; })[0]; }
@@ -687,22 +794,22 @@
         function newQuote() {
           var c = prices.cfg;
           return { id: uid("q"), data: today(), status: "aberto", cliente: { nome: "", fone: "", end: "", obs: "" },
-            itens: [newItem(prices.pieces[0].id)],
+            itens: [newItem(prices.pieces[0].id)], materiais: [],
             order: { desloc: fmtIn(prices.acab.deslocamento), outros: "0", impostos: fmtIn(c.impostos), comissao: fmtIn(c.comissao), margem: fmtIn(c.margem),
               metodo: "margem", arred: !!c.arredPreco, desconto: "0", parcelas: "1", juros: "0", pagamento: "", entradaPct: "50" } };
         }
         function rules(it, p, g) {
           var w = [], mm = thickMm(it.thick), regra = p && p.regra;
           if (!g) return w;
-          var lam = g.id === "laminado" || g.id === "templam";
-          if (regra === "box" && !(g.temp && g.id !== "templam" && mm === 8)) w.push("Box deve ser temperado 8 mm.");
+          var lam = /lam/.test(g.id) || /laminado/i.test(g.name || "");
+          if (regra === "box" && !(g.temp && !lam && mm === 8)) w.push("Box deve ser temperado 8 mm.");
           if (regra === "porta" && !(g.temp && mm === 10)) w.push("Porta de vidro: temperado 10 mm.");
           if (regra === "guarda" && !lam) w.push("Guarda-corpo exige vidro laminado ou temperado laminado (NBR 7199).");
           if (regra === "cobertura" && !lam) w.push("Cobertura de vidro exige laminado ou temperado laminado (NBR 7199).");
           if (regra === "fachada" && !(lam || g.id === "refletivo")) w.push("Fachada: use laminado ou refletivo.");
           if (regra === "janela" && g.id === "comum") w.push("Vidro comum quebra em pedaços cortantes. Em janelas, prefira temperado.");
-          if (regra === "espelho" && g.id !== "espelho") w.push("Para espelho, escolha o vidro Espelho prata.");
-          if (it.bis && g.id !== "espelho") w.push("Bisotê é usado em espelhos.");
+          if (regra === "espelho" && g.id.indexOf("espelho") !== 0) w.push("Para espelho, escolha um vidro Espelho (prata, bronze ou fumê).");
+          if (it.bis && g.id.indexOf("espelho") !== 0) w.push("Bisotê é usado em espelhos.");
           return w;
         }
         function calcItem(it) {
@@ -753,13 +860,21 @@
           r.ok = true;
           return r;
         }
+        function calcMateriais() {
+          return (Q.materiais || []).map(function (m) {
+            var qty = Math.max(0, n0(m.qty)), preco = Math.max(0, n0(m.preco));
+            return { nome: m.nome || "Item", un: m.un || "un", qty: qty, preco: preco, sub: qty * preco };
+          }).filter(function (m) { return m.qty > 0; });
+        }
         function calcOrder() {
           var o = Q.order, items = Q.itens.map(calcItem);
-          var soma = items.reduce(function (s, r) { return s + (r.ok ? r.sub : 0); }, 0);
+          var somaPecas = items.reduce(function (s, r) { return s + (r.ok ? r.sub : 0); }, 0);
+          var mats = calcMateriais(), somaMat = mats.reduce(function (s, m) { return s + m.sub; }, 0);
+          var soma = somaPecas + somaMat;
           var desloc = Math.max(0, n0(o.desloc)), outros = Math.max(0, n0(o.outros));
           var custo = soma + desloc + outros;
           var imp = n0(o.impostos), com = n0(o.comissao), mar = n0(o.margem), pct = imp + com + mar;
-          var R = { items: items, soma: soma, desloc: desloc, outros: outros, custo: custo, imp: imp, com: com, mar: mar, pct: pct };
+          var R = { items: items, mats: mats, somaPecas: somaPecas, somaMat: somaMat, soma: soma, desloc: desloc, outros: outros, custo: custo, imp: imp, com: com, mar: mar, pct: pct };
           var byMargin = pct < 100 ? custo / (1 - pct / 100) : 0, byMarkup = custo * (1 + pct / 100);
           R.pctBad = o.metodo !== "markup" && pct >= 100;
           R.bruto = o.metodo === "markup" ? byMarkup : byMargin;
@@ -780,13 +895,16 @@
           R.entradaPct = Math.min(100, Math.max(0, o.entradaPct == null || String(o.entradaPct).trim() === "" ? 50 : n0(o.entradaPct)));
           R.entrada = Math.round(R.preco * R.entradaPct) / 100;
           R.restante = Math.round((R.preco - R.entrada) * 100) / 100;
-          var acc = 0, lastOk = -1;
-          items.forEach(function (r, k) { if (r.ok) lastOk = k; });
-          R.itemPrice = items.map(function (r, k) {
-            if (!r.ok || soma <= 0) return 0;
-            if (k === lastOk) return Math.round((R.preco - acc) * 100) / 100;
-            var v = Math.round(R.preco * r.sub / soma * 100) / 100; acc += v; return v;
+          var lines = items.map(function (r) { return r.ok ? r.sub : 0; }).concat(mats.map(function (m) { return m.sub; }));
+          var acc = 0, lastLine = -1;
+          lines.forEach(function (v, k) { if (v > 0) lastLine = k; });
+          var linePrice = lines.map(function (v, k) {
+            if (!(v > 0) || soma <= 0) return 0;
+            if (k === lastLine) return Math.round((R.preco - acc) * 100) / 100;
+            var x = Math.round(R.preco * v / soma * 100) / 100; acc += x; return x;
           });
+          R.itemPrice = linePrice.slice(0, items.length);
+          R.matPrice = linePrice.slice(items.length);
           return R;
         }
 
@@ -908,10 +1026,40 @@
           var old = $("items").querySelector('[data-uid="' + it.uid + '"]');
           if (old) old.parentNode.replaceChild(itemCard(it, Q.itens.indexOf(it)), old);
         }
+        function renderMateriais() {
+          var selEl = $("matSel");
+          if (selEl) {
+            var cur = selEl.value; clear(selEl);
+            var grupos = [];
+            (prices.materiais || []).forEach(function (m) { if (grupos.indexOf(m.grupo || "Outros") < 0) grupos.push(m.grupo || "Outros"); });
+            grupos.forEach(function (gr) {
+              var og = h("optgroup", { label: gr });
+              (prices.materiais || []).filter(function (m) { return (m.grupo || "Outros") === gr; }).forEach(function (m) {
+                og.appendChild(h("option", { value: m.id }, [m.nome + " (" + (m.un || "un") + ") — " + brl(n0(m.p))]));
+              });
+              selEl.appendChild(og);
+            });
+            if (cur) selEl.value = cur;
+          }
+          var box = $("matItems"); if (!box || !Q) return; clear(box);
+          Q.materiais = Array.isArray(Q.materiais) ? Q.materiais : [];
+          if (!Q.materiais.length) { box.appendChild(h("p", { class: "x-note" }, ["Nenhum item adicionado."])); return; }
+          Q.materiais.forEach(function (m) {
+            var total = h("span", { class: "x-mtotal" }, ["= " + brl(Math.max(0, n0(m.qty)) * Math.max(0, n0(m.preco)))]);
+            function upd() { total.textContent = "= " + brl(Math.max(0, n0(m.qty)) * Math.max(0, n0(m.preco))); update(); }
+            box.appendChild(h("div", { class: "x-mrow" }, [
+              field("Item", txt(m.nome, function (e) { m.nome = e.target.value; scheduleDraft(); }, "text")),
+              field("Qtd (" + (m.un || "un") + ")", txt(m.qty, function (e) { m.qty = e.target.value; upd(); }, "decimal")),
+              h("label", { class: "x-field x-mprice" }, [h("span", null, ["Preço unit. R$"]), txt(m.preco, function (e) { m.preco = e.target.value; upd(); }, "decimal"), total]),
+              h("button", { type: "button", class: "x-x", "aria-label": "Remover " + (m.nome || "item"), onclick: function () { Q.materiais = Q.materiais.filter(function (x) { return x !== m; }); renderMateriais(); update(); } }, ["×"])
+            ]));
+          });
+        }
         function renderItems() {
           if (!Q) return;
           var box = $("items"); clear(box);
           Q.itens.forEach(function (it, i) { box.appendChild(itemCard(it, i)); });
+          renderMateriais();
         }
         function row(dt, small, dd, total) {
           return h("div", { class: "row" + (total ? " row--total" : "") }, [h("dt", null, [dt, small ? h("small", null, [small]) : null]), h("dd", null, [dd])]);
@@ -1662,7 +1810,8 @@
           pw.hidden = !R.pctBad;
           pw.textContent = "Impostos + comissão + margem somam " + dec(R.pct, 0) + "%. Precisa ser menos de 100%.";
           var dl = $("tRows"); clear(dl);
-          dl.appendChild(row("Soma dos custos das peças", null, brl(R.soma)));
+          dl.appendChild(row("Soma dos custos das peças", null, brl(R.somaPecas)));
+          if (R.somaMat > 0 || R.mats.length) dl.appendChild(row("Peças e materiais", R.mats.length + " item(ns)", brl(R.somaMat)));
           dl.appendChild(row("Deslocamento / frete", null, brl(R.desloc)));
           dl.appendChild(row("Outros custos", null, brl(R.outros)));
           dl.appendChild(row("Custo total", null, brl(R.custo)));
@@ -1755,6 +1904,9 @@
             var d = itemDesc(it);
             dl.appendChild(row((i + 1) + ". " + d.name, d.line + (d.extra ? " · " + d.extra : ""), brl(R.itemPrice[i])));
           });
+          R.mats.forEach(function (m, i) {
+            dl.appendChild(row(m.nome, dec(m.qty, m.qty % 1 ? 2 : 0) + " " + m.un, brl(R.matPrice[i])));
+          });
           if (R.desloc + R.outros > 0) dl.appendChild(row("Deslocamento e outros custos incluídos nos itens", null, ""));
           dl.appendChild(row("Total", null, brl(R.preco), true));
           box.appendChild(h("div", { class: "breakdown" }, [dl]));
@@ -1787,6 +1939,7 @@
             var d = itemDesc(it);
             L.push((i + 1) + ") " + d.name + " – " + d.line + " – " + brl(R.itemPrice[i]));
           });
+          R.mats.forEach(function (m, i) { L.push(m.nome + " – " + dec(m.qty, m.qty % 1 ? 2 : 0) + " " + m.un + " – " + brl(R.matPrice[i])); });
           L.push("");
           L.push("*Total: " + brl(R.preco) + "*");
           payText().forEach(function (t) { L.push(t); });
@@ -1829,11 +1982,13 @@
               Q.cliente = Object.assign({ nome: "", fone: "", end: "", obs: "" }, Q.cliente || {});
               Q.order = Object.assign(newQuote().order, Q.order || {});
               Q.itens = (Q.itens || []).map(function (it) { return Object.assign(newItem(it.piece || prices.pieces[0].id), it); });
+              Q.materiais = Array.isArray(Q.materiais) ? Q.materiais : [];
             }
             var r = calcOrder(), c = prices.cfg;
             var total = savedTotal != null && isFinite(savedTotal) && savedTotal > 0 ? Math.round(savedTotal * 100) / 100 : r.preco;
-            var each = spread(total, r.items), lines = [], n = 0;
-            Q.itens.forEach(function (it, i) { if (r.items[i].ok) lines.push({ n: ++n, desc: listDesc(it), price: brl(each[i]) }); });
+            var fator = r.preco > 0 ? total / r.preco : 1, lines = [], n = 0;
+            Q.itens.forEach(function (it, i) { if (r.items[i].ok) lines.push({ n: ++n, desc: listDesc(it), price: brl(Math.round(r.itemPrice[i] * fator * 100) / 100) }); });
+            r.mats.forEach(function (m, i) { lines.push({ n: ++n, desc: m.nome + " — " + dec(m.qty, m.qty % 1 ? 2 : 0) + " " + m.un, price: brl(Math.round(r.matPrice[i] * fator * 100) / 100) }); });
             var val = n0(c.validade);
             out = { lines: lines, total: brl(total), shop: c.nome || "Vidraçaria", client: Q.cliente.nome || "", fone: Q.cliente.fone || "",
               date: fmtDate(Q.data), prazo: c.prazo || "", validade: val > 0 ? val + " dias (até " + addDays(Q.data, val) + ")" : "" };
@@ -1943,10 +2098,22 @@
           renderItems(); update();
           var cards = $("items").children; cards[cards.length - 1].scrollIntoView({ block: "start", behavior: "smooth" });
         });
+        $("addMat").addEventListener("click", function () {
+          var m = (prices.materiais || []).filter(function (x) { return x.id === $("matSel").value; })[0];
+          if (!m) return;
+          Q.materiais = Array.isArray(Q.materiais) ? Q.materiais : [];
+          Q.materiais.push({ uid: uid("m"), mat: m.id, nome: m.nome, un: m.un || "un", qty: "1", preco: fmtIn(n0(m.p)) });
+          renderMateriais(); update();
+        });
+        $("addMatAvulso").addEventListener("click", function () {
+          Q.materiais = Array.isArray(Q.materiais) ? Q.materiais : [];
+          Q.materiais.push({ uid: uid("m"), mat: "", nome: "Item avulso", un: "un", qty: "1", preco: "0" });
+          renderMateriais(); update();
+        });
         function snapshot() {
           var q = clone(Q);
           q.total = R.preco; q.custo = R.custo; q.lucro = R.lucro;
-          q.resumo = Q.itens.map(function (it) { return itemDesc(it).name; }).join(", ");
+          q.resumo = Q.itens.map(function (it) { return itemDesc(it).name; }).join(", ") + (R.mats.length ? " + " + R.mats.length + " item(ns) de material" : "");
           q.upd = new Date().toISOString();
           return q;
         }
@@ -2015,6 +2182,7 @@
           Q.cliente = Object.assign({ nome: "", fone: "", end: "", obs: "" }, Q.cliente || {});
           Q.order = Object.assign(newQuote().order, Q.order || {});
           Q.itens = (Q.itens || []).map(function (it) { return Object.assign(newItem(it.piece || prices.pieces[0].id), it); });
+          Q.materiais = Array.isArray(Q.materiais) ? Q.materiais : [];
           if (!Q.itens.length) Q.itens = [newItem(prices.pieces[0].id)];
           if (asCopy) { Q.id = uid("q"); Q.data = today(); Q.status = "aberto"; Q.cliente.nome = (Q.cliente.nome || "") + " (cópia)"; }
           delete Q.total; delete Q.custo; delete Q.lucro; delete Q.resumo;
@@ -2283,12 +2451,12 @@
                 h("button", { type: "button", class: "x-x", "aria-label": "Remover espessura " + t.t, onclick: function () { g.thick = g.thick.filter(function (x) { return x !== t; }); dirty(true); renderPrices(); } }, ["×"])
               ]));
             });
-            gb.appendChild(h("details", { class: "x-details", open: true }, [
+            gb.appendChild(h("details", { class: "x-details" }, [
               h("summary", null, [g.name || "Novo vidro", h("small", null, [g.thick.map(function (t) { return t.t + " " + brl(n0(t.p)); }).join(" · ")])]),
               h("div", { class: "x-card" }, [
                 pTxt(g, "name", "Nome"),
                 h("div", { class: "x-checks" }, [
-                  check("Aceita cor (verde, fumê, bronze)", g.cor, function (e) { g.cor = e.target.checked; dirty(true); }),
+                  check("Aceita cor (verde, fumê, bronze, azul)", g.cor, function (e) { g.cor = e.target.checked; dirty(true); }),
                   check("Temperado (sob medida, sem perda)", g.temp, function (e) { g.temp = e.target.checked; dirty(true); })
                 ]),
                 rows,
@@ -2300,7 +2468,7 @@
             ]));
           });
           var cb = $("pCores"); clear(cb);
-          [["verde", "Verde +%"], ["fume", "Fumê +%"], ["bronze", "Bronze +%"]].forEach(function (f) { cb.appendChild(pNum(prices.cores, f[0], f[1])); });
+          [["verde", "Verde +%"], ["fume", "Fumê +%"], ["bronze", "Bronze +%"], ["azul", "Azul +%"]].forEach(function (f) { cb.appendChild(pNum(prices.cores, f[0], f[1])); });
 
           var pb = $("pPieces"); clear(pb);
           var glassOpts = prices.glasses.map(function (x) { return [x.id, x.name]; });
@@ -2329,6 +2497,27 @@
           [["lapidacao", "Lapidação R$/m linear"], ["bisote", "Bisotê R$/m linear"], ["furo", "Furo R$ cada"], ["recorte", "Recorte R$ cada"],
             ["jateamento", "Jateamento R$/m²"], ["pelicula", "Película R$/m²"], ["curvo", "Corte curvo/formato especial R$/m de curva"],
             ["led", "LED traseiro R$/m de perímetro"], ["moldura", "Moldura R$/m de perímetro"], ["deslocamento", "Deslocamento padrão R$"]].forEach(function (f) { ab.appendChild(pNum(prices.acab, f[0], f[1])); });
+
+          var mb = $("pMats"); clear(mb);
+          prices.materiais = Array.isArray(prices.materiais) ? prices.materiais : [];
+          var mGrupos = [];
+          prices.materiais.forEach(function (m) { if (mGrupos.indexOf(m.grupo || "Outros") < 0) mGrupos.push(m.grupo || "Outros"); });
+          mGrupos.forEach(function (gr) {
+            var lista = prices.materiais.filter(function (m) { return (m.grupo || "Outros") === gr; });
+            var rows = h("div", { class: "x-block" });
+            lista.forEach(function (m) {
+              rows.appendChild(h("div", { class: "x-mrow" }, [
+                pTxt(m, "nome", "Item"),
+                field("Unidade", sel([["un", "un"], ["m", "m"], ["tubo", "tubo"], ["par", "par"], ["kit", "kit"], ["rolo", "rolo"]], m.un || "un", function (e) { m.un = e.target.value; dirty(true); })),
+                h("label", { class: "x-field x-mprice" }, [h("span", null, ["Custo R$"]), txt(m.p, function (e) { m.p = num(e.target.value); dirty(); }, "decimal", { onchange: function () { renderItems(); update(); } })]),
+                h("button", { type: "button", class: "x-x", "aria-label": "Remover " + (m.nome || "material"), onclick: function () { prices.materiais = prices.materiais.filter(function (x) { return x !== m; }); dirty(true); renderPrices(); } }, ["×"])
+              ]));
+            });
+            mb.appendChild(h("details", { class: "x-details" }, [
+              h("summary", null, [gr, h("small", null, [lista.length + " itens"])]),
+              h("div", { class: "x-card" }, [rows])
+            ]));
+          });
         }
         $("addGlass").addEventListener("click", function () {
           prices.glasses.push({ id: uid("g"), name: "Novo vidro", temp: false, cor: false, thick: [{ t: "4 mm", p: 0 }] });
@@ -2340,6 +2529,12 @@
           prices.pieces.push(P(uid("p"), "Nova peça", g ? g.id : "", g && g.thick[0] ? g.thick[0].t : "", 1, false, ""));
           dirty(true); renderPrices();
           var d = $("pPieces").lastElementChild; d.open = true; d.scrollIntoView({ block: "center" });
+        });
+        $("addMatPrice").addEventListener("click", function () {
+          prices.materiais = Array.isArray(prices.materiais) ? prices.materiais : [];
+          prices.materiais.push({ id: uid("mat"), grupo: "Outros", nome: "Novo material", un: "un", p: 0 });
+          dirty(true); renderPrices();
+          var d = $("pMats").lastElementChild; if (d) { d.open = true; d.scrollIntoView({ block: "center" }); }
         });
         $("savePrices").addEventListener("click", function (e) {
           api("save_prices", { prices: prices }, e.currentTarget, "Tabela de preços salva.", $("priceMsg"));

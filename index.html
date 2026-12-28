@@ -130,6 +130,11 @@
       .x-sk label.btn { position: relative; overflow: hidden; cursor: pointer; }
       .x-sk label.btn:focus-within { outline: 2px solid var(--fill-primary); outline-offset: 2px; }
       .x-sk input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      .x-sk__steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font: var(--type-small); color: var(--text-secondary); }
+      .x-sk__photo { display: grid; gap: 8px; }
+      .x-sk__photo img, .x-doc__photo img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: #fff; }
+      .x-doc__photo { margin: 0; display: grid; gap: 6px; }
+      .x-doc__photo figcaption { font: var(--type-small); color: var(--text-secondary); }
       .x-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
       .x-figs figure { margin: 0; display: grid; gap: 6px; break-inside: avoid; }
       .x-figs figcaption { font: var(--type-small); color: var(--text-secondary); }
@@ -882,7 +887,7 @@
               check("Moldura (" + brl(n0(prices.acab.moldura)) + "/m de perímetro)", it.mold, set("mold"))
             ]));
             var sks = h("div", { "data-skslot": "1" });
-            card.appendChild(h("p", { class: "x-note" }, [it.shape ? "Formato: " + shapeLabel(it) : "Formato: retangular (padrão)"]));
+            card.appendChild(h("p", { class: "x-note" }, [(it.shape ? "Formato: " + shapeLabel(it) : "Formato: retangular (padrão)") + (fotoOf(it) ? " · foto do desenho anexada" : "")]));
             card.appendChild(h("div", { class: "links" }, [h("button", { type: "button", class: "btn", "aria-expanded": String(!!st.sk), onclick: function () { st.sk = !st.sk; redrawCard(it); update(); } }, [st.sk ? "Fechar desenho do formato" : "Desenhar formato"])]));
             if (st.sk) { sks.appendChild(sketchPanel(it)); card.appendChild(sks); }
           }
@@ -1367,9 +1372,84 @@
         }
         function setShape(it, k) {
           var s = it.shape || { af: 0.5, rf: 0.12 };
-          s.type = k; delete s.a; delete s.r; it.shape = s;
+          s.type = k; delete s.a; delete s.r; delete s.auto;
+          if (k === "capela" && !(s.af > 0)) s.af = 0.5;
+          if (k === "cantos" && !(s.rf > 0)) s.rf = 0.12;
+          if (k === "organico" && !(s.ctrl && s.ctrl.length > 3)) s.ctrl = clone(OVAL10);
+          it.shape = s;
           if (k === "redondo" && n0(it.w) > 0) it.h = it.w;
-          dstate(it).msg = ""; redrawCard(it); update();
+          dstate(it).msg = "Formato padrão " + SHN[k] + " encaixado na largura × altura. Arraste os pontos azuis, se houver, para ajustar.";
+          redrawCard(it); update();
+        }
+        function resetShape(it) {
+          if (!it.shape) return;
+          var k = it.shape.type;
+          it.shape = { type: k, af: 0.5, rf: 0.12 };
+          if (k === "organico") it.shape.ctrl = clone(OVAL10);
+          dstate(it).msg = "Voltou ao formato padrão " + SHN[k] + ".";
+          redrawCard(it); update();
+        }
+        function shapeBox(it) {
+          var all = [].concat.apply([], it.sketch || []), b = all.length > 2 ? bbox(all) : null, W, H;
+          if (b && b.w > 10 && b.h > 10) { W = n0(it.w) > 0 ? n0(it.w) : b.w; H = n0(it.h) > 0 ? n0(it.h) : b.h; }
+          else { W = n0(it.w) || 4; H = n0(it.h) || 3; var k = Math.min(280 / W, 240 / H); b = { x0: 200 - W * k / 2, y0: 150 - H * k / 2, w: W * k, h: H * k }; }
+          return { b: b, W: W, H: H };
+        }
+        function shapeHandles(it) {
+          if (!it.shape) return [];
+          var sb = shapeBox(it), b = sb.b, g = shapeGeo(it.shape, sb.W, sb.H), out = [];
+          if (it.shape.type === "organico") {
+            var ctrl = it.shape.ctrl && it.shape.ctrl.length > 3 ? it.shape.ctrl : OVAL10;
+            ctrl.forEach(function (c, i) { out.push({ kind: "ctrl", i: i, x: b.x0 + c[0] * b.w, y: b.y0 + c[1] * b.h }); });
+          } else if (it.shape.type === "capela" && g.a != null) out.push({ kind: "arco", x: b.x0, y: b.y0 + g.a / sb.H * b.h });
+          else if (it.shape.type === "cantos" && g.r != null) out.push({ kind: "raio", x: b.x0 + g.r / sb.W * b.w, y: b.y0 });
+          return out;
+        }
+        function moveHandle(it, hd, p) {
+          var sb = shapeBox(it), b = sb.b, sh = it.shape; if (!sh) return;
+          if (hd.kind === "ctrl") {
+            if (!(sh.ctrl && sh.ctrl.length > 3)) sh.ctrl = clone(OVAL10);
+            sh.ctrl[hd.i] = [Math.max(0, Math.min(1, (p[0] - b.x0) / b.w)), Math.max(0, Math.min(1, (p[1] - b.y0) / b.h))];
+          } else if (hd.kind === "arco") {
+            sh.a = Math.max(0.5, Math.min(sb.H, (p[1] - b.y0) / b.h * sb.H)); sh.af = sh.a / sb.H;
+          } else if (hd.kind === "raio") {
+            sh.r = Math.max(0.5, Math.min(sb.W / 2, sb.H / 2, (p[0] - b.x0) / b.w * sb.W)); sh.rf = sh.r / Math.min(sb.W, sb.H);
+          }
+          delete sh.auto;
+        }
+        function fotoOf(it) {
+          var f = it && it.fotoDesenho;
+          return f && typeof f.data === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(f.data) ? f : null;
+        }
+        function comprimirFoto(file) {
+          return new Promise(function (resolve, reject) {
+            function done(src, w, h) {
+              var max = 1000, k = Math.min(1, max / Math.max(w, h)), cv = doc.createElement("canvas");
+              cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+              var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(src, 0, 0, cv.width, cv.height);
+              var data = cv.toDataURL("image/jpeg", 0.72);
+              if (data.length > 260000) data = cv.toDataURL("image/jpeg", 0.55);
+              if (data.length > 260000) {
+                var cv2 = doc.createElement("canvas"); cv2.width = Math.round(cv.width * 0.75); cv2.height = Math.round(cv.height * 0.75);
+                var x2 = cv2.getContext("2d"); x2.fillStyle = "#fff"; x2.fillRect(0, 0, cv2.width, cv2.height); x2.drawImage(cv, 0, 0, cv2.width, cv2.height);
+                data = cv2.toDataURL("image/jpeg", 0.55); cv = cv2;
+              }
+              resolve({ data: data, w: cv.width, h: cv.height, kb: Math.round(data.length * 0.75 / 1024) });
+            }
+            if (window.createImageBitmap) createImageBitmap(file).then(function (bm) { done(bm, bm.width, bm.height); }).catch(reject);
+            else {
+              var url = URL.createObjectURL(file), im = new Image();
+              im.onload = function () { done(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(url); };
+              im.onerror = function () { URL.revokeObjectURL(url); reject(new Error("foto")); };
+              im.src = url;
+            }
+          });
+        }
+        function fotoFile(it) {
+          var f = fotoOf(it); if (!f) return null;
+          var bin = atob(f.data.split(",")[1]), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return new File([arr], "foto-desenho-espelho.jpg", { type: "image/jpeg" });
         }
         function drawSketch(it) {
           var c = cardOf(it), cv = c && c.querySelector("[data-sk]"); if (!cv) return;
@@ -1377,53 +1457,91 @@
           cv.width = Math.round(cw * r); cv.height = Math.round(cw * 0.75 * r);
           x.setTransform(cv.width / 400, 0, 0, cv.height / 300, 0, 0);
           x.fillStyle = "#fff"; x.fillRect(0, 0, 400, 300);
-          if (st.img) { var s = Math.min(400 / st.img.width, 300 / st.img.height); x.globalAlpha = 0.35; x.drawImage(st.img, (400 - st.img.width * s) / 2, (300 - st.img.height * s) / 2, st.img.width * s, st.img.height * s); x.globalAlpha = 1; }
+          var bgImg = st.img || st.fotoImg;
+          if (bgImg) { var s = Math.min(400 / bgImg.width, 300 / bgImg.height); x.globalAlpha = 0.35; x.drawImage(bgImg, (400 - bgImg.width * s) / 2, (300 - bgImg.height * s) / 2, bgImg.width * s, bgImg.height * s); x.globalAlpha = 1; }
           x.lineCap = x.lineJoin = "round"; x.lineWidth = 2.5;
           x.strokeStyle = it.shape ? "rgba(90,97,104,.5)" : "#22262a";
           (it.sketch || []).forEach(function (sg) { x.beginPath(); sg.forEach(function (p, i) { x[i ? "lineTo" : "moveTo"](p[0], p[1]); }); if (sg.length === 1) x.lineTo(sg[0][0] + 0.5, sg[0][1]); x.stroke(); });
           if (!it.shape) return;
-          var b = all.length > 2 ? bbox(all) : null, W, H;
-          if (b && b.w > 10 && b.h > 10) { W = n0(it.w) > 0 ? n0(it.w) : b.w; H = n0(it.h) > 0 ? n0(it.h) : b.h; }
-          else { W = n0(it.w) || 4; H = n0(it.h) || 3; var k = Math.min(280 / W, 240 / H); b = { x0: 200 - W * k / 2, y0: 150 - H * k / 2, w: W * k, h: H * k }; }
+          var sb = shapeBox(it), b = sb.b, W = sb.W, H = sb.H;
           x.beginPath();
           shapeGeo(it.shape, W, H).poly.forEach(function (p, i) { x[i ? "lineTo" : "moveTo"](b.x0 + p[0] / W * b.w, b.y0 + p[1] / H * b.h); });
           x.closePath(); x.fillStyle = "rgba(150,200,215,.3)"; x.fill(); x.strokeStyle = "#0a0a0a"; x.lineWidth = 3; x.stroke();
+          shapeHandles(it).forEach(function (hd) {
+            x.beginPath(); x.arc(hd.x, hd.y, 13, 0, Math.PI * 2);
+            x.fillStyle = "#0a66ff"; x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 3.5; x.stroke();
+          });
         }
         function sketchPanel(it) {
-          var st = dstate(it), sh = it.shape, seg = null, msg = h("p", { class: "x-msg", role: "status" }, [st.msg || ""]);
-          var cv = h("canvas", { "data-sk": "1", role: "img", "aria-label": "Área de desenho: desenhe o contorno do espelho com o dedo" });
+          var st = dstate(it), sh = it.shape, seg = null, drag = null, msg = h("p", { class: "x-msg", role: "status" }, [st.msg || ""]);
+          var foto = fotoOf(it);
+          if (foto && st.fotoSrc !== foto.data) {
+            st.fotoSrc = foto.data; st.fotoImg = null;
+            var im0 = new Image(); im0.onload = function () { st.fotoImg = im0; drawSketch(it); }; im0.src = foto.data;
+          }
+          if (!foto) { st.fotoSrc = null; st.fotoImg = null; }
+          var cv = h("canvas", { "data-sk": "1", role: "img", "aria-label": "Área de desenho: desenhe o contorno do espelho com o dedo ou arraste os pontos azuis" });
           function pt(e) { var b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 400), Math.round((e.clientY - b.top) / b.height * 300)]; }
-          cv.addEventListener("pointerdown", function (e) { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } seg = [pt(e)]; (it.sketch = it.sketch || []).push(seg); drawSketch(it); });
-          cv.addEventListener("pointermove", function (e) { if (!seg) return; var p = pt(e), q = seg[seg.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) >= 3) { seg.push(p); drawSketch(it); } });
-          function up() { if (seg) { seg = null; update(); } }
+          cv.addEventListener("pointerdown", function (e) {
+            e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+            var p = pt(e), hd = shapeHandles(it).filter(function (x) { return Math.hypot(x.x - p[0], x.y - p[1]) <= 34; })[0];
+            if (hd) { drag = hd; moveHandle(it, drag, p); drawSketch(it); return; }
+            seg = [p]; (it.sketch = it.sketch || []).push(seg); drawSketch(it);
+          });
+          cv.addEventListener("pointermove", function (e) {
+            var p = pt(e);
+            if (drag) { moveHandle(it, drag, p); drawSketch(it); return; }
+            if (!seg) return; var q = seg[seg.length - 1];
+            if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) >= 3) { seg.push(p); drawSketch(it); }
+          });
+          function up() { if (seg || drag) { seg = null; drag = null; update(); } }
           cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-          function photo(cap) {
-            return h("label", { class: "btn" }, [cap ? "Tirar foto do desenho" : "Enviar foto do desenho", h("input", { type: "file", accept: "image/*", capture: cap ? "environment" : null, onchange: function (e) {
-              var f = e.target.files && e.target.files[0]; if (!f) return;
-              if (!window.createImageBitmap) { say(msg, "Este navegador não abre a foto aqui.", true); return; }
-              createImageBitmap(f).then(function (bm) { st.img = bm; drawSketch(it); say(msg, "Foto no fundo. Contorne o desenho com o dedo."); }).catch(function () { say(msg, "Não foi possível abrir a foto.", true); });
+          function attach(cap, label) {
+            return h("label", { class: "btn" }, [label, h("input", { type: "file", accept: "image/*", capture: cap ? "environment" : null, onchange: function (e) {
+              var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+              say(msg, "Anexando a foto…");
+              comprimirFoto(f).then(function (fotoNova) {
+                it.fotoDesenho = fotoNova; st.img = null;
+                st.msg = "Foto anexada e salva neste orçamento (reduzida para cerca de " + fotoNova.kb + " KB). Ela fica clarinha no fundo para contornar e vai junto no Enviar desenho.";
+                redrawCard(it); update();
+              }).catch(function () { say(msg, "Não foi possível abrir essa foto. Tente outra imagem da galeria.", true); });
             } })]);
           }
           var W = n0(it.w), H = n0(it.h), g = sh && W > 0 && H > 0 ? shapeGeo(sh, W, H) : null;
           var pk = sh && (sh.type === "capela" || sh.type === "organico") ? "a" : sh && sh.type === "cantos" ? "r" : null;
           return h("div", { class: "x-sk" }, [
-            h("p", { class: "x-note" }, ["Desenhe o contorno do espelho com o dedo e toque em Moldar. A foto de um desenho em papel fica clarinha no fundo para você contornar."]),
+            h("ol", { class: "x-sk__steps" }, [
+              h("li", null, ["Escolha um formato abaixo: ele entra no tamanho padrão, encaixado na largura × altura do espelho."]),
+              h("li", null, ["Ou desenhe o contorno com o dedo e toque em Moldar: o app reconhece o formato mais parecido."]),
+              h("li", null, ["Arraste os pontos azuis grandes para ajustar. No orgânico são vários pontos; na capela, o ponto ajusta o arco; nos cantos, o raio."]),
+              h("li", null, ["Sem paciência para desenhar? Anexe a foto do desenho do caderno: ela fica salva na peça e vai junto no envio."])
+            ]),
             cv,
             h("div", { class: "links" }, [
-              photo(true), photo(false),
-              st.img ? h("button", { type: "button", class: "btn", onclick: function () { st.img = null; drawSketch(it); } }, ["Tirar foto do fundo"]) : null,
+              attach(false, foto ? "Trocar foto da galeria" : "Anexar foto do desenho"),
+              attach(true, "Tirar foto agora"),
+              h("button", { type: "button", class: "btn", onclick: function () { (it.sketch || []).pop(); st.msg = ""; drawSketch(it); update(); say(msg, "Último traço desfeito."); } }, ["Desfazer traço"]),
               h("button", { type: "button", class: "btn", onclick: function () { it.sketch = []; st.msg = ""; drawSketch(it); update(); say(msg, "Traço apagado."); } }, ["Limpar traço"]),
               h("button", { type: "button", class: "btn", onclick: function () { moldar(it); } }, ["Moldar"])
             ]),
+            foto ? h("div", { class: "x-sk__photo" }, [
+              h("img", { src: foto.data, alt: "Foto do desenho do espelho anexada a esta peça" }),
+              h("p", { class: "x-note" }, ["Foto anexada à peça (cerca de " + (foto.kb || Math.round(foto.data.length * 0.75 / 1024)) + " KB, já reduzida). Fica salva neste aparelho junto do orçamento e entra no backup — muitas fotos deixam o backup maior."]),
+              h("div", { class: "links" }, [
+                h("button", { type: "button", class: "btn", onclick: function () { sharePhoto(it, msg); } }, ["Compartilhar foto"]),
+                h("button", { type: "button", class: "btn", onclick: function () { delete it.fotoDesenho; st.msg = "Foto removida desta peça."; redrawCard(it); update(); } }, ["Remover foto"])
+              ])
+            ]) : null,
             h("div", { class: "x-field" }, [h("span", null, ["Formato" + (sh && sh.auto ? " · detectado: " + SHN[sh.auto] : "")]),
               h("div", { class: "x-seg", role: "group", "aria-label": "Formato do espelho" }, SHAPES.map(function (s) {
                 return h("button", { type: "button", "aria-pressed": String(!!sh && sh.type === s[0]), onclick: function () { setShape(it, s[0]); } }, [s[1]]);
               }))]),
-            pk ? field(pk === "a" ? "Altura do arco (cm)" : "Raio dos cantos (cm)", txt(sh[pk], function (e) { var v = num(e.target.value); sh[pk] = v > 0 ? v : null; update(); }, "decimal", { placeholder: g ? cm(g[pk]) : "" })) : null,
-            h("p", { class: "x-note" }, ["Digite a largura e a altura reais (cm) do retângulo do espelho acima: o formato se ajusta a elas."]),
-            sh ? h("div", { class: "links" }, [
-              h("button", { type: "button", class: "btn", onclick: function () { shareShape(it, msg); } }, ["Enviar desenho"]),
-              h("button", { type: "button", class: "btn", onclick: function () { it.shape = null; st.msg = ""; redrawCard(it); update(); } }, ["Voltar ao retangular"])
+            pk ? field(pk === "a" ? "Altura do arco (cm)" : "Raio dos cantos (cm)", txt(sh[pk], function (e) { var v = num(e.target.value); sh[pk] = v > 0 ? v : null; delete sh.auto; update(); }, "decimal", { placeholder: g ? cm(g[pk]) : "" })) : null,
+            h("p", { class: "x-note" }, ["O formato padrão usa a largura e a altura reais (cm) digitadas acima. Capela começa com arco de metade da altura; cantos, com raio de 12% do menor lado; orgânico, como uma oval. Ajuste arrastando os pontos azuis ou digitando o arco/raio."]),
+            (sh || foto) ? h("div", { class: "links" }, [
+              h("button", { type: "button", class: "btn", onclick: function () { shareShape(it, msg); } }, [sh && foto ? "Enviar desenho + foto" : foto ? "Enviar foto" : "Enviar desenho"]),
+              sh ? h("button", { type: "button", class: "btn", onclick: function () { resetShape(it); } }, ["Voltar ao formato padrão"]) : null,
+              sh ? h("button", { type: "button", class: "btn", onclick: function () { it.shape = null; st.msg = ""; redrawCard(it); update(); } }, ["Voltar ao retangular"]) : null
             ]) : null,
             msg
           ]);
@@ -1469,28 +1587,50 @@
           if (prices.cfg.nome) L.push(prices.cfg.nome + (prices.cfg.fone ? " · " + prices.cfg.fone : ""));
           return L.join("\n");
         }
+        function sharePhoto(it, msg) {
+          var file = fotoFile(it); if (!file) { say(msg, "Anexe uma foto primeiro.", true); return; }
+          var text = "Foto do desenho do espelho – peça " + (Q.itens.indexOf(it) + 1) + " (" + cm(n0(it.w)) + " × " + cm(n0(it.h)) + " cm)";
+          var can = false;
+          try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
+          if (can) navigator.share({ files: [file], text: text, title: "Foto do desenho do espelho" })
+            .then(function () { say(msg, "Foto enviada."); })
+            .catch(function (e) { if (!(e && e.name === "AbortError")) downloadFile(file, msg); });
+          else downloadFile(file, msg);
+        }
+        function downloadFile(file, msg) {
+          var url = URL.createObjectURL(file), a = doc.createElement("a");
+          a.href = url; a.download = file.name; doc.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          if (msg) say(msg, "Arquivo baixado: " + file.name + ". Anexe na conversa do WhatsApp.");
+        }
         function shareShape(it, msg) {
-          var m = model(it);
+          var m = model(it), foto = fotoFile(it);
+          if ((!m || !m.shape) && foto) { sharePhoto(it, msg); return; }
           if (!m || !m.shape) { say(msg, "Molde o formato e informe largura e altura primeiro.", true); return; }
-          var text = shapeText(it), name = "espelho-" + m.shape.type + ".png", d = String(Q.cliente.fone || "").replace(/\D/g, ""), can = false;
+          var text = shapeText(it) + (foto ? "\nSegue também a foto do desenho feito à mão." : ""), name = "espelho-" + m.shape.type + ".png", d = String(Q.cliente.fone || "").replace(/\D/g, ""), can = false;
           if (d.length === 10 || d.length === 11) d = "55" + d;
           var wa = "https://wa.me/" + (d.length >= 12 ? d : "") + "?text=" + encodeURIComponent(text);
           try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([""], name, { type: "image/png" })] })); } catch (e) { can = false; }
           if (!can) window.open(wa, "_blank", "noopener");
           svgCanvas(techSVG(m, 0), function (cv) {
             function fallback() {
-              savePNG(cv, name); say(msg, "Imagem baixada. Anexe na conversa: ");
+              savePNG(cv, name);
+              if (foto) setTimeout(function () { downloadFile(foto, null); }, 350);
+              say(msg, foto ? "Desenho e foto baixados. Anexe os dois na conversa: " : "Imagem baixada. Anexe na conversa: ");
               msg.appendChild(h("a", { class: "link", href: wa, target: "_blank", rel: "noopener" }, ["abrir WhatsApp"]));
             }
             if (!can) { fallback(); return; }
             cv.toBlob(function (bl) {
-              navigator.share({ files: [new File([bl], name, { type: "image/png" })], text: text, title: "Desenho do espelho" })
-                .then(function () { say(msg, "Desenho enviado."); })
+              var files = [new File([bl], name, { type: "image/png" })]; if (foto) files.push(foto);
+              var payload = { files: files, text: text, title: "Desenho do espelho" }, canBoth = false;
+              try { canBoth = !foto || navigator.canShare({ files: files }); } catch (e) { canBoth = false; }
+              if (!canBoth) { fallback(); return; }
+              navigator.share(payload)
+                .then(function () { say(msg, foto ? "Desenho e foto enviados." : "Desenho enviado."); })
                 .catch(function (e) { if (e && e.name === "AbortError") say(msg, ""); else fallback(); });
             }, "image/png");
           }, msg);
         }
-
         // ---------- live update ----------
         var R = null, draftTimer = null;
         function update() {
@@ -1554,7 +1694,7 @@
           var d = draftValue(), s = JSON.stringify(d);
           if (s === lastDraft) return;
           lastDraft = s;
-          LS.set("orcvid-draft", d);
+          if (!LS.set("orcvid-draft", d) && d && !(remote && !anon)) say($("saveMsg"), "Atenção: o armazenamento deste aparelho encheu e o rascunho pode não ficar salvo. Exporte um backup e remova fotos antigas.", true);
           if (remote && !anon) {
             try { window.Hark.app.run("save_draft", { draft: d ? clone(d) : null }).catch(function () { lastDraft = null; }); } catch (e) { lastDraft = null; }
           }
@@ -1578,6 +1718,7 @@
           if (isMirror(p) && it.led) ex.push("LED traseiro"); if (isMirror(p) && it.mold) ex.push("moldura");
           if (it.lap) ex.push("lapidação"); if (it.bis) ex.push("bisotê"); if (it.jat) ex.push("jateado"); if (it.pel) ex.push("película");
           if (n0(it.furos) > 0) ex.push(Math.round(n0(it.furos)) + " furo(s)"); if (n0(it.recortes) > 0) ex.push(Math.round(n0(it.recortes)) + " recorte(s)");
+          if (fotoOf(it)) ex.push("foto do desenho anexada");
           return { name: p ? p.name : "Peça", line: parts.join(" · "), extra: ex.join(", ") };
         }
         function payText() {
@@ -1618,6 +1759,8 @@
           Q.itens.forEach(function (it, i) {
             var m = R.items[i].ok && model(it); if (!m) return;
             figs.appendChild(h("figure", null, [clientSVG(m, 0), h("figcaption", null, [(i + 1) + ". " + m.name + (m.shape ? " " + SHN[m.shape.type].toLowerCase() : "") + " · " + cm(m.W) + " × " + cm(m.H) + " cm" + (FRAMED[m.kind] ? " · alumínio " + m.aluName.toLowerCase() : "")])]));
+            var foto = fotoOf(it);
+            if (foto) figs.appendChild(h("figure", { class: "x-doc__photo" }, [h("img", { src: foto.data, alt: "Foto do desenho da peça " + (i + 1) }), h("figcaption", null, [(i + 1) + ". Foto do desenho anexada"])]));
           });
           if (figs.firstChild) { box.appendChild(figs); box.appendChild(h("p", { class: "fineprint" }, ["Desenho ilustrativo, proporcional às medidas informadas."])); }
           var pay = payText();

@@ -30,6 +30,7 @@
       .x-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; padding-top: 8px; }
       .x-top h1 { font: var(--type-title); }
       .x-top p { font: var(--type-small); color: var(--text-secondary); }
+      .x-top p:empty { display: none; }
       .x-tabs {
         position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 20;
         justify-self: center; max-width: 100%; display: flex; align-items: center; gap: 6px; padding: 5px;
@@ -174,7 +175,6 @@
     <div class="page" id="top">
       <header class="x-top">
         <div>
-          <h1>Orçamento Vidraçaria</h1>
           <p id="shopLine">Rio Branco – AC</p>
         </div>
         <p id="syncNote">Carregando…</p>
@@ -2210,7 +2210,7 @@
             }
           }).catch(function (e) { start({}, errText(e) + " Os cálculos funcionam normalmente."); });
         } else {
-          start(localData(), lsOK ? "Salvo só neste aparelho. Faça backup para não perder." : "Este navegador não permite salvar. Use Exportar backup.");
+          start(localData(), lsOK ? "" : "Este navegador não permite salvar. Use Exportar backup.");
         }
         localNote();
       })();

@@ -2610,6 +2610,18 @@
         padding: 14px; font-size: 14px; line-height: 1.55; }
       .auth-demo button { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 11px;
         background: #1d1d1f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+      .auth-remember { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px;
+        font-size: 14px; font-weight: 600; cursor: pointer; }
+      .auth-remember input { width: 20px; height: 20px; }
+      .auth-link { display: block; margin: 12px auto 0; border: 0; background: none; color: #0a64d8;
+        font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+      .auth-recover { margin-top: 16px; border-top: 1px solid #e3e3e3; padding-top: 16px; }
+      .auth-recover h3 { margin: 0 0 6px; font-size: 17px; }
+      .auth-recover p { margin: 0 0 12px; color: #555; font-size: 13.5px; line-height: 1.5; }
+      .auth-choice { display: flex; gap: 8px; margin-bottom: 12px; }
+      .auth-choice button { flex: 1; border: 1px solid #ccc; background: #fff; border-radius: 999px; padding: 10px;
+        font: inherit; font-weight: 700; cursor: pointer; color: #555; }
+      .auth-choice button[aria-selected="true"] { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
       .auth-note { margin: 14px 0 0; color: #777; font-size: 12.5px; line-height: 1.5; }
       .auth-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
       .auth-bar button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px;
@@ -2634,9 +2646,26 @@
           <label class="auth-field" id="authConfirmWrap" hidden>Confirmar senha
             <input type="password" id="authConfirm" autocomplete="new-password" placeholder="Repita a senha" />
           </label>
+          <label class="auth-remember"><input type="checkbox" id="authRemember" checked />
+            Lembrar de mim neste aparelho</label>
           <button class="auth-main" type="submit" id="authSubmit">Entrar</button>
+          <button type="button" class="auth-link" id="authForgot">Esqueci minha senha</button>
           <p class="auth-msg" id="authMsg" aria-live="polite"></p>
         </form>
+        <div class="auth-recover" id="authRecover" hidden>
+          <h3>Recuperar senha</h3>
+          <p>Escolha como quer receber o código para criar uma senha nova:</p>
+          <div class="auth-choice" role="tablist" aria-label="Recuperar por e-mail ou telefone">
+            <button type="button" id="authRecEmailTab" role="tab" aria-selected="true">Por e-mail</button>
+            <button type="button" id="authRecPhoneTab" role="tab" aria-selected="false">Por telefone / SMS</button>
+          </div>
+          <label class="auth-field"><span id="authRecLabel">E-mail da conta</span>
+            <input type="email" id="authRecInput" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" />
+          </label>
+          <button type="button" class="auth-main" id="authRecSend">Enviar código de recuperação</button>
+          <p class="auth-msg" id="authRecMsg" aria-live="polite"></p>
+          <button type="button" class="auth-link" id="authRecBack">Voltar para entrar</button>
+        </div>
         <div class="auth-div">ou</div>
         <button type="button" class="auth-social" id="authGoogle">Entrar com Google</button>
         <button type="button" class="auth-social" id="authApple">Entrar com Apple</button>
@@ -2657,7 +2686,7 @@
         var DEMO_EMAIL = "teste@vidraceiro.app";
         var DEMO_PASSWORD = "teste123";
         var SESSION_MS = 30 * 24 * 60 * 60 * 1000;
-        var mem = null;
+        var mem = null; var memSession = null;
         function load() {
           try {
             var raw = global.localStorage && global.localStorage.getItem(KEY);
@@ -2709,11 +2738,20 @@
             return "fb:" + h.split("|")[0];
           });
         }
-        function startSession(data, email) {
+        function startSession(data, email, remember) {
           var tokenBytes = randomBytes(24), token = "";
           tokenBytes.forEach(function (b) { token += ("0" + b.toString(16)).slice(-2); });
-          data.session = { email: email, token: token, exp: Date.now() + SESSION_MS };
-          save(data);
+          var session = { email: email, token: token, exp: Date.now() + SESSION_MS };
+          if (remember === false) {
+            // Sem "lembrar de mim": sessao so nesta visita (sessionStorage).
+            data.session = null; save(data); memSession = session;
+            try { if (global.sessionStorage) global.sessionStorage.setItem(KEY + "-session", JSON.stringify(session)); } catch (e) {}
+          } else {
+            // Lembrar de mim: sessao salva no aparelho; reabrir continua logado ate sair.
+            memSession = null;
+            try { if (global.sessionStorage) global.sessionStorage.removeItem(KEY + "-session"); } catch (e) {}
+            data.session = session; save(data);
+          }
           return { ok: true, email: email };
         }
         function ensureDemo() {
@@ -2729,7 +2767,7 @@
             return { ok: true, email: DEMO_EMAIL };
           });
         }
-        function register(email, password) {
+        function register(email, password, remember) {
           email = normalize(email);
           if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
           if (!password || password.length < 6) return Promise.resolve({ ok: false, error: "A senha precisa ter pelo menos 6 caracteres." });
@@ -2740,11 +2778,11 @@
             return hashPassword(password, salt).then(function (hash) {
               var d = load();
               d.users[email] = { salt: salt, hash: hash, created: new Date().toISOString() };
-              return startSession(d, email);
+              return startSession(d, email, remember);
             });
           });
         }
-        function login(email, password) {
+        function login(email, password, remember) {
           email = normalize(email);
           if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
           if (!password) return Promise.resolve({ ok: false, error: "Digite sua senha." });
@@ -2753,22 +2791,49 @@
             if (!user) return { ok: false, error: "E-mail ou senha incorretos." };
             return hashPassword(password, user.salt).then(function (hash) {
               if (hash !== user.hash) return { ok: false, error: "E-mail ou senha incorretos." };
-              return startSession(load(), email);
+              return startSession(load(), email, remember);
             });
           });
         }
         function logout() {
-          var data = load(); data.session = null; save(data);
+          var data = load(); data.session = null; save(data); memSession = null;
+          try { if (global.sessionStorage) global.sessionStorage.removeItem(KEY + "-session"); } catch (e) {}
           return { ok: true };
         }
         function currentUser() {
           var data = load(), s = data.session;
+          if (!s) {
+            s = memSession;
+            if (!s) {
+              try {
+                var raw = global.sessionStorage && global.sessionStorage.getItem(KEY + "-session");
+                if (raw) s = JSON.parse(raw);
+              } catch (e) {}
+            }
+          }
           if (!s || !s.email || !data.users[s.email] || !s.exp || s.exp < Date.now()) return null;
           return s.email;
         }
+        // Recuperacao de senha: nesta versao de teste (sem servidor) nada e enviado.
+        // O fluxo valida o destino e registra o pedido; o envio real exige
+        // servidor de e-mail (link/codigo) ou servico de SMS ligado ao backend.
+        function requestRecovery(channel, destination) {
+          destination = String(destination || "").trim();
+          if (channel === "sms") {
+            var digits = destination.replace(/\D/g, "");
+            if (digits.length < 10 || digits.length > 13)
+              return Promise.resolve({ ok: false, error: "Digite um telefone válido com DDD, por exemplo (68) 99999-9999." });
+            return Promise.resolve({ ok: true, sent: false, channel: "sms", destination: destination,
+              message: "Pedido registrado para o telefone " + destination + ". Nesta versão de teste o SMS ainda não é enviado de verdade: falta ligar um serviço de envio de SMS ao servidor. Por enquanto, use a conta de teste ou crie uma conta nova." });
+          }
+          var email = normalize(destination);
+          if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
+          return Promise.resolve({ ok: true, sent: false, channel: "email", destination: email,
+            message: "Pedido registrado para o e-mail " + email + ". Nesta versão de teste o e-mail ainda não é enviado de verdade: falta ligar um servidor de e-mail ao sistema de contas. Por enquanto, use a conta de teste ou crie uma conta nova." });
+        }
         global.VidraceiroAuth = {
           register: register, login: login, logout: logout,
-          currentUser: currentUser, ensureDemo: ensureDemo,
+          currentUser: currentUser, ensureDemo: ensureDemo, requestRecovery: requestRecovery,
           demoEmail: DEMO_EMAIL, demoPassword: DEMO_PASSWORD
         };
       })(typeof window !== "undefined" ? window : globalThis);
@@ -2788,6 +2853,7 @@
         var confirmEl = document.getElementById("authConfirm");
         var submitEl = document.getElementById("authSubmit");
         var msgEl = document.getElementById("authMsg");
+        var rememberEl = document.getElementById("authRemember");
         var bar = document.createElement("div");
         bar.className = "auth-bar x-noprint";
         bar.hidden = true;
@@ -2835,9 +2901,10 @@
             return;
           }
           busy(true); setMsg(mode === "register" ? "Criando sua conta…" : "Entrando…");
+          var remember = !rememberEl || rememberEl.checked;
           var action = mode === "register"
-            ? window.VidraceiroAuth.register(emailEl.value, passEl.value)
-            : window.VidraceiroAuth.login(emailEl.value, passEl.value);
+            ? window.VidraceiroAuth.register(emailEl.value, passEl.value, remember)
+            : window.VidraceiroAuth.login(emailEl.value, passEl.value, remember);
           action.then(handle).catch(function () { handle({ ok: false }); });
         });
         document.getElementById("authDemoBtn").addEventListener("click", function () {
@@ -2845,7 +2912,7 @@
           emailEl.value = window.VidraceiroAuth.demoEmail;
           passEl.value = window.VidraceiroAuth.demoPassword;
           busy(true); setMsg("Entrando com a conta de teste…");
-          window.VidraceiroAuth.login(emailEl.value, passEl.value)
+          window.VidraceiroAuth.login(emailEl.value, passEl.value, true)
             .then(handle).catch(function () { handle({ ok: false }); });
         });
         function social(provider) {
@@ -2861,6 +2928,45 @@
             showGate();
             setMsg("Você saiu. Entre de novo para continuar.", "ok");
           }
+        });
+        // Recuperar senha (e-mail ou telefone/SMS) — fluxo de tela nesta versao.
+        var recoverEl = document.getElementById("authRecover");
+        var recChannel = "email";
+        var recEmailTab = document.getElementById("authRecEmailTab");
+        var recPhoneTab = document.getElementById("authRecPhoneTab");
+        var recLabel = document.getElementById("authRecLabel");
+        var recInput = document.getElementById("authRecInput");
+        var recMsg = document.getElementById("authRecMsg");
+        function setRecChannel(channel) {
+          recChannel = channel;
+          recEmailTab.setAttribute("aria-selected", channel === "email" ? "true" : "false");
+          recPhoneTab.setAttribute("aria-selected", channel === "sms" ? "true" : "false");
+          if (channel === "sms") {
+            recLabel.textContent = "Telefone celular com DDD";
+            recInput.type = "tel"; recInput.inputMode = "tel";
+            recInput.autocomplete = "tel"; recInput.placeholder = "(68) 99999-9999";
+          } else {
+            recLabel.textContent = "E-mail da conta";
+            recInput.type = "email"; recInput.inputMode = "email";
+            recInput.autocomplete = "email"; recInput.placeholder = "voce@exemplo.com";
+          }
+          recMsg.textContent = ""; recMsg.className = "auth-msg";
+        }
+        document.getElementById("authForgot").addEventListener("click", function () {
+          recoverEl.hidden = false;
+          if (emailEl.value) recInput.value = emailEl.value;
+          recoverEl.scrollIntoView({ block: "nearest" });
+        });
+        document.getElementById("authRecBack").addEventListener("click", function () {
+          recoverEl.hidden = true; setMsg("");
+        });
+        recEmailTab.addEventListener("click", function () { setRecChannel("email"); });
+        recPhoneTab.addEventListener("click", function () { setRecChannel("sms"); });
+        document.getElementById("authRecSend").addEventListener("click", function () {
+          window.VidraceiroAuth.requestRecovery(recChannel, recInput.value).then(function (result) {
+            recMsg.textContent = (result && (result.message || result.error)) || "Não foi possível registrar o pedido.";
+            recMsg.className = "auth-msg " + (result && result.ok ? "auth-msg--ok" : "auth-msg--err");
+          });
         });
         var current = window.VidraceiroAuth.currentUser();
         if (current) showApp(current); else showGate();

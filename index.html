@@ -2713,6 +2713,7 @@
         </div>
         <p class="auth-note">Versão de teste: nesta fase as contas ficam salvas só neste aparelho.
           O login com Google/Apple e as contas em servidor entram na próxima etapa.</p>
+        <button type="button" class="auth-link" data-terms-open>Ler o Termo de Uso</button>
       </div>
     </div>
     <!-- Selo de 30 dias + assinatura (versao de teste): o selo vive neste
@@ -2781,6 +2782,172 @@
         </div>
       </div>
     </div>
+    <!-- Termo de Uso: aceite obrigatorio no primeiro acesso de cada conta
+         neste aparelho; aceite registrado com data/hora e versao do termo. -->
+    <style>
+      .terms-gate { z-index: 10000; }
+      .terms-card { max-width: 520px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+      .terms-body { overflow-y: auto; border: 1px solid #ddd; border-radius: 12px; padding: 4px 16px 12px;
+        margin: 6px 0 14px; font-size: 14px; line-height: 1.55; color: #222; -webkit-overflow-scrolling: touch; }
+      .terms-body h3 { margin: 16px 0 4px; font-size: 15px; }
+      .terms-body p { margin: 4px 0; }
+      .terms-actions { display: flex; flex-direction: column; gap: 4px; }
+    </style>
+    <div class="auth-gate terms-gate" id="termsGate" role="dialog" aria-modal="true" aria-labelledby="termsTitle" hidden>
+      <div class="auth-card terms-card">
+        <h2 id="termsTitle">Termo de Uso</h2>
+        <p class="auth-sub">Leia com calma. Para usar o Vidraceiro, você precisa concordar com este termo.</p>
+        <div class="terms-body" id="termsBody" tabindex="0">
+          <p><strong>Vidraceiro — Termo de Uso</strong><br />
+          Versão 1.0, de 28 de dezembro de 2026.</p>
+          <p>Este termo vale entre você, que usa o aplicativo Vidraceiro, e Wennedy, pessoa física
+          responsável pelo aplicativo. Ao tocar em “Li e aceito”, você declara que leu, entendeu e
+          concorda com tudo o que está aqui. Se não concordar, não use o aplicativo.</p>
+
+          <h3>1. O que é o Vidraceiro</h3>
+          <p>O Vidraceiro é uma ferramenta de apoio para montar orçamentos de vidro e espelho: ele ajuda
+          nos cálculos, organiza peças e materiais, gera um desenho técnico e a nota para o seu cliente.
+          Ele não substitui o seu conhecimento de vidraceiro nem a conferência das medidas no local.</p>
+
+          <h3>2. Sua responsabilidade pelas medidas, preços e orçamentos</h3>
+          <p>As medidas, os preços, as quantidades e o orçamento final são de sua responsabilidade.
+          O desenho gerado pelo aplicativo é ilustrativo e proporcional: o que vale é a medida escrita.
+          Confira tudo antes de cortar ou encomendar o vidro e antes de fechar o serviço com o seu cliente.
+          Se um orçamento sair errado por medida ou preço lançado errado, o prejuízo não é do aplicativo.</p>
+
+          <h3>3. Seus dados ficam neste aparelho</h3>
+          <p>Nesta versão, sua conta, seus orçamentos, preços e rascunhos ficam salvos neste aparelho.
+          Apagar os dados do site no navegador, desinstalar o aplicativo ou trocar de celular pode apagar
+          seus orçamentos. Faça backup com a função de exportar do aplicativo e guarde o arquivo em lugar
+          seguro. Não nos responsabilizamos por dados apagados no seu aparelho.</p>
+
+          <h3>4. Sua conta e sua senha</h3>
+          <p>Sua conta é pessoal e intransferível: não compartilhe seu login e sua senha com outras pessoas.
+          Tudo o que for feito com a sua conta é considerado feito por você. Se esquecer a senha, use a
+          recuperação pelo suporte dentro do aplicativo.</p>
+
+          <h3>5. Período grátis e assinatura</h3>
+          <p>Os primeiros 30 dias de uso neste aparelho são grátis. Depois desse prazo, o uso é por
+          assinatura de R$ 49,90 por mês. Vencido o período grátis ou a assinatura, a ferramenta fica
+          bloqueada — seus orçamentos salvos continuam guardados — e só volta a abrir depois da
+          confirmação do pagamento. O pagamento libera mais 30 dias de uso.</p>
+
+          <h3>6. O que não pode</h3>
+          <p>Não é permitido: tentar burlar o período grátis ou a assinatura; compartilhar a conta para
+          outra pessoa usar sem pagar; copiar, revender ou redistribuir o aplicativo; nem usar o
+          aplicativo para fins ilegais. Quem fizer isso pode ter o acesso encerrado.</p>
+
+          <h3>7. Limites da nossa responsabilidade</h3>
+          <p>Fazemos o possível para o aplicativo funcionar bem, mas ele é fornecido “como está”, sem
+          garantia de que nunca terá falhas, interrupções ou erros de cálculo. Na medida permitida pela
+          lei brasileira, não respondemos por prejuízos indiretos, lucros cessantes ou danos causados por
+          uso indevido, medidas ou preços lançados errados, ou perda de dados do aparelho. Nada neste
+          termo tira direitos que a lei garante a você como consumidor.</p>
+
+          <h3>8. Mudanças neste termo e no aplicativo</h3>
+          <p>Podemos atualizar o aplicativo e este termo. Se o termo mudar, a nova versão será mostrada
+          para você aceitar antes de continuar usando. Continuar usando depois do aceite significa
+          concordar com a nova versão.</p>
+
+          <h3>9. Suporte</h3>
+          <p>Dúvidas, problemas ou pedidos de recuperação de senha: fale com o suporte pelo e-mail
+          wennedysg12@gmail.com.</p>
+        </div>
+        <div class="terms-actions">
+          <button type="button" class="auth-main" id="termsAccept">Li e aceito o Termo de Uso</button>
+          <button type="button" class="auth-link" id="termsDecline">Não aceito</button>
+          <button type="button" class="auth-link" id="termsClose" hidden>Fechar</button>
+        </div>
+      </div>
+    </div>
+    <script id="terms-core">
+      (function (global) {
+        "use strict";
+        // Aceite do Termo de Uso: registrado neste aparelho por conta, com
+        // data/hora e versao. Se a versao mudar, pede aceite de novo.
+        var KEY = "vidraceiro-termos-v1";
+        var VERSION = "1.0";
+        var mem = null;
+        function load() {
+          try {
+            var raw = global.localStorage && global.localStorage.getItem(KEY);
+            if (raw) { var d = JSON.parse(raw); if (d && d.accepted) return d; }
+          } catch (e) {}
+          return mem || { accepted: {} };
+        }
+        function save(data) {
+          mem = data;
+          try { if (global.localStorage) global.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+        }
+        function normalize(email) { return String(email || "").trim().toLowerCase(); }
+        function hasAccepted(email) {
+          var rec = load().accepted[normalize(email)];
+          return !!(rec && rec.version === VERSION);
+        }
+        function recordAccept(email) {
+          var d = load();
+          d.accepted[normalize(email)] = { version: VERSION, acceptedAt: new Date().toISOString() };
+          save(d);
+        }
+        var gate = null, acceptBtn = null, declineBtn = null, closeBtn = null;
+        var pending = null;
+        function els() {
+          if (!gate) {
+            gate = document.getElementById("termsGate");
+            acceptBtn = document.getElementById("termsAccept");
+            declineBtn = document.getElementById("termsDecline");
+            closeBtn = document.getElementById("termsClose");
+            if (acceptBtn) acceptBtn.addEventListener("click", function () {
+              var p = pending; pending = null;
+              if (p && p.email) recordAccept(p.email);
+              hide();
+              if (p && p.onAccept) p.onAccept();
+            });
+            if (declineBtn) declineBtn.addEventListener("click", function () {
+              var p = pending; pending = null;
+              hide();
+              if (p && p.onDecline) p.onDecline();
+            });
+            if (closeBtn) closeBtn.addEventListener("click", function () { pending = null; hide(); });
+            document.addEventListener("click", function (e) {
+              if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-terms-open")) show(false);
+            });
+          }
+          return gate;
+        }
+        function show(enforce) {
+          if (!els()) return;
+          acceptBtn.hidden = !enforce;
+          declineBtn.hidden = !enforce;
+          closeBtn.hidden = !!enforce;
+          var body = document.getElementById("termsBody");
+          if (body) body.scrollTop = 0;
+          gate.hidden = false;
+          document.body.classList.add("auth-locked");
+        }
+        function hide() {
+          if (gate) gate.hidden = true;
+        }
+        // Chamado apos o login, antes de liberar a ferramenta: se esta conta
+        // ainda nao aceitou a versao atual do termo neste aparelho, mostra o
+        // termo e so continua apos o aceite. Nao aceitar = nao usa.
+        function require(email, onAccept, onDecline) {
+          if (hasAccepted(email)) { if (onAccept) onAccept(); return true; }
+          pending = { email: email, onAccept: onAccept, onDecline: onDecline };
+          show(true);
+          return false;
+        }
+        global.VidraceiroTerms = {
+          require: require, hasAccepted: hasAccepted, version: VERSION,
+          open: function () { show(false); }
+        };
+        if (typeof document !== "undefined") {
+          if (document.readyState === "loading")
+            document.addEventListener("DOMContentLoaded", els);
+          else els();
+        }
+      })(typeof window !== "undefined" ? window : globalThis);
+    </script>
     <script id="auth-core">
       (function (global) {
         "use strict";
@@ -3025,7 +3192,7 @@
         var bar = document.createElement("div");
         bar.className = "auth-bar x-noprint";
         bar.hidden = true;
-        bar.innerHTML = '<span id="authWho"></span><button type="button" id="authLogout">Sair</button>';
+        bar.innerHTML = '<span id="authWho"></span><button type="button" data-terms-open>Termo de Uso</button><button type="button" id="authLogout">Sair</button>';
         var top = document.querySelector(".x-top");
         if (top) top.appendChild(bar);
         function setMsg(text, kind) {
@@ -3045,6 +3212,16 @@
           gate.hidden = true;
           document.body.classList.add("auth-locked");
           bar.hidden = true;
+          // Primeiro acesso desta conta neste aparelho: Termo de Uso antes
+          // de liberar a ferramenta. Nao aceitar = volta para o login.
+          if (window.VidraceiroTerms && !window.VidraceiroTerms.hasAccepted(email)) {
+            window.VidraceiroTerms.require(email, function () { showApp(email); }, function () {
+              window.VidraceiroAuth.logout();
+              showGate();
+              setMsg("Para usar o Vidraceiro, é preciso aceitar o Termo de Uso.", "err");
+            });
+            return;
+          }
           if (window.VidraceiroPaywall && !window.VidraceiroPaywall.check(email, {
             onLogout: function () {
               window.VidraceiroAuth.logout();

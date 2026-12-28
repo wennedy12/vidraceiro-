@@ -86,6 +86,9 @@
       .x-details > summary::-webkit-details-marker { display: none; }
       .x-details > summary small { font: var(--type-small); color: var(--text-secondary); }
       .x-details > .x-card { padding-top: 0; }
+      .x-help { justify-self: start; }
+      .x-help > summary { min-height: var(--tap); padding: 8px 14px; font: var(--type-label); color: var(--text-secondary); }
+      .x-help > .cards { padding: 4px 18px 18px; }
       .x-trow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 120px) var(--tap); gap: 8px; align-items: end; }
       .x-restore { justify-self: start; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text-primary); font: var(--type-small); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
       .x-restore[hidden] { display: none; }
@@ -288,8 +291,8 @@
             <p class="x-msg" id="saveMsg" role="status"></p>
           </div>
 
-          <div class="x-block">
-            <h3 class="x-h3">Como calcular</h3>
+          <details class="x-details x-help">
+            <summary>Como calcular <small>toque para abrir</small></summary>
             <div class="cards">
               <div>
                 <h3>Área</h3>
@@ -313,7 +316,7 @@
                 <p>A têmpera deixa o vidro sob tensão. Qualquer corte, furo ou lixada depois disso faz ele estourar em pedacinhos. Medidas, furos e recortes vão prontos para a fábrica: confira bem antes de pedir.</p>
               </div>
             </div>
-          </div>
+          </details>
 
           <div class="x-dock x-noprint">
             <div><span>Preço final</span><strong id="dockPrice">R$ 0,00</strong></div>

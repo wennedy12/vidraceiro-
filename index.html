@@ -2,8 +2,19 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Orçamento Vidraçaria</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Vidraceiro — Orçamento Vidraçaria</title>
+    <meta name="application-name" content="Vidraceiro" />
+    <meta name="description" content="Calculadora de orçamentos de vidro: tipos, espessuras, peças, perdas, impostos e margem." />
+    <!-- PWA: instalável no celular e funcional offline -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#1d1d1f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Vidraceiro" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,6 +25,8 @@
     <link rel="stylesheet" href="hark-hero.css" />
     <style>
       [hidden] { display: none !important; }
+      html { -webkit-tap-highlight-color: transparent; }
+      body { overscroll-behavior-y: none; }
       .x-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; padding-top: 8px; }
       .x-top h1 { font: var(--type-title); }
       .x-top p { font: var(--type-small); color: var(--text-secondary); }
@@ -256,7 +269,7 @@
               <button type="button" class="btn" id="newQuote">Limpar / Novo orçamento</button>
               <button type="button" class="btn x-save" id="delQuote" hidden>Excluir orçamento</button>
             </div>
-            <p class="x-signin">Entre no Hark para salvar orçamentos. Os cálculos funcionam normalmente.</p>
+            <p class="x-signin">Salvar orçamentos está desativado nesta visita. Os cálculos funcionam normalmente.</p>
             <div class="x-confirm" id="newConfirm" hidden></div>
             <p class="x-msg" id="saveMsg" role="status"></p>
           </div>
@@ -324,7 +337,7 @@
             <button type="button" class="btn x-save" id="savePrices">Salvar tabela</button>
             <button type="button" class="btn x-save" id="resetPrices">Restaurar valores padrão</button>
           </div>
-          <p class="x-signin">Entre no Hark para salvar a tabela de preços. As mudanças valem só nesta visita.</p>
+          <p class="x-signin">Salvar a tabela de preços está desativado nesta visita. As mudanças valem só nesta visita.</p>
           <p class="x-note x-localnote" hidden></p>
           <div class="x-confirm" id="resetConfirm" hidden></div>
           <p class="x-msg" id="priceMsg" role="status"></p>
@@ -384,7 +397,7 @@
             <button type="button" data-f="aprovado" aria-pressed="false">Aprovado</button>
             <button type="button" data-f="recusado" aria-pressed="false">Recusado</button>
           </div>
-          <p class="x-signin">Entre no Hark para salvar, duplicar e excluir orçamentos.</p>
+          <p class="x-signin">Salvar, duplicar e excluir orçamentos está desativado nesta visita.</p>
           <p class="x-note x-localnote" hidden></p>
           <p class="x-msg" id="listMsg" role="status"></p>
           <ul class="checklist" id="quoteList"></ul>
@@ -392,12 +405,13 @@
           <div class="x-card" id="backupBox">
             <div class="x-card__head"><h3>Backup</h3></div>
             <p class="x-note">Um arquivo com a tabela de preços, todos os orçamentos salvos e o rascunho. Use para guardar uma cópia ou levar para outro aparelho.</p>
+            <p class="x-note" id="bkLast">Último backup: nunca. Exporte um backup para não perder seus orçamentos.</p>
             <div class="links">
               <button type="button" class="btn" id="bkExport">Exportar backup</button>
               <label class="btn x-file x-save">Importar backup<input type="file" accept=".json,application/json" id="bkFile" /></label>
               <button type="button" class="btn x-save" id="bkPasteBtn" aria-expanded="false">Colar JSON</button>
             </div>
-            <p class="x-signin">Entre no Hark para importar um backup.</p>
+            <p class="x-signin">Importar backup está desativado nesta visita.</p>
             <div class="links" id="bkShowWrap" hidden><button type="button" class="btn" id="bkShow">Não baixou? Mostrar o texto</button></div>
             <label class="x-field" id="bkOutWrap" hidden><span>Backup em texto: selecione tudo e copie</span><textarea id="bkOut" readonly></textarea></label>
             <div class="links" id="bkOutActs" hidden><button type="button" class="btn" id="bkCopy">Copiar</button></div>
@@ -411,7 +425,7 @@
 
       <footer class="foot">
         <p>Valores calculados pelo app. Confira as medidas na obra antes de pedir o temperado.</p>
-        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"><span class="hark-mark"></span><span>built by hark</span></a>
+        <p class="fineprint">Versão 1.0</p>
       </footer>
     </div>
 
@@ -432,6 +446,7 @@
         <label class="x-field x-noprint" id="listBoxWrap" hidden><span>Texto da lista: selecione tudo e copie</span><textarea id="listBox" readonly></textarea></label>
       </div>
     </div>
+    <script type="module" src="backup-orcamentos.js"></script>
     <script src="hark.js"></script>
     <script>
       (function () {
@@ -604,7 +619,7 @@
           var c = e && e.code;
           return ({
             not_viewer: "Você pode ver esta página, mas não alterar.",
-            sign_in: "Entre no Hark para salvar.",
+            sign_in: "Salvar está desativado nesta visita.",
             rate_limited: "Muitas alterações seguidas. Tente de novo em instantes.",
             daily_limit: "Esta página atingiu o limite de hoje.",
             timeout: "A conexão demorou demais. Tente de novo."
@@ -612,7 +627,7 @@
         }
         function say(el, text, bad) { if (!el) return; el.textContent = text || ""; el.classList.toggle("is-bad", !!bad); }
         function api(action, input, btn, ok, out) {
-          if (remote && anon) { say(out, "Entre no Hark para salvar.", true); return Promise.resolve(false); }
+          if (remote && anon) { say(out, "Salvar está desativado nesta visita.", true); return Promise.resolve(false); }
           if (btn) btn.disabled = true;
           var p = remote ? window.Hark.app.run(action, input) : localRun(action, input);
           return p.then(function (res) {
@@ -1893,14 +1908,31 @@
 
         // ---------- backup: export to a JSON file, import from a file or pasted text ----------
         var bkMsg = $("bkMsg");
-        function backupText() {
-          return JSON.stringify({ app: "orcamento-vidracaria", versao: 1, exportado: new Date().toISOString(), prices: clone(prices), quotes: clone(quotes), draft: draftValue() ? clone(draftValue()) : null }, null, 2);
+        function bkLastUpdate() {
+          var B = window.OrcaVidroBackup;
+          if (B && $("bkLast")) $("bkLast").textContent = B.textoUltimoBackup();
         }
+        function backupText() {
+          var B = window.OrcaVidroBackup, extra = { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null };
+          if (B) return JSON.stringify(B.criarBackup(clone(quotes), extra), null, 2);
+          return JSON.stringify({ app: "orcamento-vidracaria", versao: 1, exportado: new Date().toISOString(), prices: extra.prices, quotes: clone(quotes), draft: extra.draft }, null, 2);
+        }
+        bkLastUpdate(); window.addEventListener("load", bkLastUpdate);
         function showBackupText(text) {
           $("bkOut").value = text; $("bkOutWrap").hidden = false; $("bkOutActs").hidden = false; $("bkShowWrap").hidden = true;
           $("bkOut").focus(); $("bkOut").select();
         }
         $("bkExport").addEventListener("click", function () {
+          var B = window.OrcaVidroBackup;
+          if (B) {
+            $("bkOutWrap").hidden = true; $("bkOutActs").hidden = true;
+            B.exportarBackup(clone(quotes), { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null }).then(function (r) {
+              say(bkMsg, r.mensagem, !r.ok && !r.cancelado);
+              bkLastUpdate();
+              if (r.ok) $("bkShowWrap").hidden = false;
+            }).catch(function () { say(bkMsg, "Não deu para exportar agora. Tente de novo ou use \u201cMostrar o texto\u201d.", true); $("bkShowWrap").hidden = false; });
+            return;
+          }
           var text = backupText(), name = "orcamentos-vidracaria-" + today() + ".json", ok = false;
           $("bkOutWrap").hidden = true; $("bkOutActs").hidden = true;
           try {
@@ -1911,6 +1943,7 @@
           } catch (e) { ok = false; }
           var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
           if (!ok) { say(bkMsg, "O download foi bloqueado. Copie o texto abaixo e guarde num arquivo .json."); showBackupText(text); return; }
+          if (window.OrcaVidroBackup) { window.OrcaVidroBackup.registrarUltimoBackup(); bkLastUpdate(); }
           say(bkMsg, "Backup baixado: " + name + " (" + quotes.length + " orçamento" + (quotes.length === 1 ? "" : "s") + ").");
           if (framed) showBackupText(text); else $("bkShowWrap").hidden = false;
         });
@@ -2018,8 +2051,15 @@
         }
         function askImport(text) {
           var b, slot = $("bkConfirm");
-          try { b = parseBackup(text); } catch (e) { say(bkMsg, e.message, true); slot.hidden = true; return; }
-          if (remote && anon) { say(bkMsg, "Entre no Hark para importar um backup.", true); return; }
+          try {
+            var raw = JSON.parse(String(text || "").replace(/^\uFEFF/, ""));
+            if (raw && raw.app === "orcavidro" && window.OrcaVidroBackup) {
+              var v = window.OrcaVidroBackup.validarBackup(raw);
+              if (!v.ok) throw new Error(v.versaoNovaDemais ? window.OrcaVidroBackup.TEXTOS.versaoNovaDemais : window.OrcaVidroBackup.TEXTOS.arquivoInvalido);
+            }
+            b = parseBackup(text);
+          } catch (e) { say(bkMsg, e.message, true); slot.hidden = true; return; }
+          if (remote && anon) { say(bkMsg, "Importar backup está desativado nesta visita.", true); return; }
           say(bkMsg, "Backup válido: " + plural(b.quotes.length) + (b.prices ? " e tabela de preços" : "") + ".");
           clear(slot); slot.hidden = false;
           slot.appendChild(h("span", null, ["Substituir tudo ou juntar com os atuais?"]));
@@ -2164,16 +2204,24 @@
           remote = true;
           window.Hark.app.load().then(function (res) {
             if (res && res.outcome === "saved") {
-              start(res.data, res.data && res.data.anonymous ? "Entre no Hark para salvar seus preços e orçamentos." : "Preços e orçamentos salvos na sua conta Hark.");
+              start(res.data, res.data && res.data.anonymous ? "Salvar preços e orçamentos está desativado nesta visita." : "Preços e orçamentos salvos na sua conta.");
             } else {
               start({}, (res && res.refusal) || "Não foi possível carregar os dados salvos.");
             }
           }).catch(function (e) { start({}, errText(e) + " Os cálculos funcionam normalmente."); });
         } else {
-          start(localData(), lsOK ? "Salvo só neste aparelho. Abra no Hark para guardar na sua conta." : "Este navegador não permite salvar. Use Exportar backup.");
+          start(localData(), lsOK ? "Salvo só neste aparelho. Faça backup para não perder." : "Este navegador não permite salvar. Use Exportar backup.");
         }
         localNote();
       })();
+    </script>
+    <script>
+      // PWA: registra o service worker (cache offline). Sem efeito em file://.
+      if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
     </script>
   </body>
 </html>

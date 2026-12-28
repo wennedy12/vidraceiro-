@@ -1,0 +1,27 @@
+{
+  "background_color": "#f5f5f7",
+  "description": "Calculadora de orçamentos de vidro: tipos, espessuras, peças, perdas, impostos e margem.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icons/icon-maskable.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Vidraceiro — Orçamento Vidraçaria",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Vidraceiro",
+  "start_url": "./index.html",
+  "theme_color": "#1d1d1f",
+  "id": "./index.html"
+}

@@ -1,7 +1,7 @@
 /* Vidraceiro PWA — service worker
    Rede primeiro para os arquivos do app (atualizacao chega na hora); cache como reserva offline.
    Fontes do Google: cache em tempo de execução quando houver rede. */
-var CACHE = "vidraceiro-v15";
+var CACHE = "vidraceiro-v16";
 var ASSETS = [
   "./",
   "./index.html",
@@ -26,7 +26,8 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        if (key !== CACHE) return caches.delete(key);
+        // Nao apaga o cache do selo de 30 dias (espelho do selo).
+        if (key !== CACHE && key !== "vidraceiro-selo-cache-v1") return caches.delete(key);
       }));
     }).then(function () { return self.clients.claim(); })
   );

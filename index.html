@@ -2654,7 +2654,9 @@
         </form>
         <div class="auth-recover" id="authRecover" hidden>
           <h3>Recuperar senha</h3>
-          <p>Escolha como quer receber o código para criar uma senha nova:</p>
+          <p>Esqueceu a senha? Fale com o suporte: o botão abaixo abre um e-mail já preenchido
+            para o responsável pelo app. Ele confere seu pedido e te envia um código para criar uma senha nova.</p>
+          <p>Como o suporte pode te responder?</p>
           <div class="auth-choice" role="tablist" aria-label="Recuperar por e-mail ou telefone">
             <button type="button" id="authRecEmailTab" role="tab" aria-selected="true">Por e-mail</button>
             <button type="button" id="authRecPhoneTab" role="tab" aria-selected="false">Por telefone / SMS</button>
@@ -2662,8 +2664,26 @@
           <label class="auth-field"><span id="authRecLabel">E-mail da conta</span>
             <input type="email" id="authRecInput" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" />
           </label>
-          <button type="button" class="auth-main" id="authRecSend">Enviar código de recuperação</button>
+          <button type="button" class="auth-main" id="authRecSend">Pedir recuperação ao suporte por e-mail</button>
           <p class="auth-msg" id="authRecMsg" aria-live="polite"></p>
+          <div class="auth-recover">
+            <h3>Já tenho um código</h3>
+            <p>Se o suporte já te enviou um código de recuperação, digite ele aqui com o e-mail da conta e a senha nova.</p>
+            <label class="auth-field">E-mail da conta
+              <input type="email" id="authCodeEmail" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" />
+            </label>
+            <label class="auth-field">Código de recuperação
+              <input type="text" id="authCode" autocomplete="one-time-code" placeholder="VID-XXXX-XXXX" style="text-transform:uppercase" />
+            </label>
+            <label class="auth-field">Nova senha
+              <input type="password" id="authNewPassword" autocomplete="new-password" placeholder="Nova senha (mínimo 6 caracteres)" />
+            </label>
+            <label class="auth-field">Confirmar nova senha
+              <input type="password" id="authNewConfirm" autocomplete="new-password" placeholder="Repita a nova senha" />
+            </label>
+            <button type="button" class="auth-main" id="authCodeSubmit">Definir nova senha e entrar</button>
+            <p class="auth-msg" id="authCodeMsg" aria-live="polite"></p>
+          </div>
           <button type="button" class="auth-link" id="authRecBack">Voltar para entrar</button>
         </div>
         <div class="auth-div">ou</div>
@@ -2686,6 +2706,21 @@
         var DEMO_EMAIL = "teste@vidraceiro.app";
         var DEMO_PASSWORD = "teste123";
         var SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+        var SUPPORT_EMAIL = "wennedysg12@gmail.com";
+        // Hashes SHA-256 dos codigos de recuperacao de uso unico (os codigos
+        // em si ficam so com o responsavel pelo app, fora do codigo).
+        var RECOVERY_HASHES = [
+          "28e143b5cced04e2d539117ff9c5a62669ec18056e8f2031385bd651ff62d6c8",
+          "ec54d9331c698ac702bf805c985c550a46d96e374d43a52ba9ab5b6d605a59c4",
+          "d8bd8107a206eb70191a2b621cf5fd1b7c87f5eadb54329c60ba914a09ea3c1f",
+          "62935d345c562a27059b9d15ce461a394d7d9b38213a0a0f2dec2566c6cb5458",
+          "38afb8f76a26a503fe4692714db059ac437d935825b2b552dd0cde05233afd19",
+          "baa229c341b4d6b32aadf2939cd8249dfebbac30ad8bf3f4403fe92aec9ad04b",
+          "6ccb0af01c21c938011324d853167ffc66ccb6b0e6f0161927420c15945aecb6",
+          "32aa0fd96cdce045f5ba20d03064dfd8bfaf9a62e76e0db5795b892720478a0b",
+          "63972bc814ebc2840ebe6732f1d50b30f49284cf39799a72c5219569a295f5ee",
+          "ed502e3581c201203d75a00fca2a929ad1ca8eccb8c63ec5cd7074edee19e343"
+        ];
         var mem = null; var memSession = null;
         function load() {
           try {
@@ -2814,26 +2849,77 @@
           if (!s || !s.email || !data.users[s.email] || !s.exp || s.exp < Date.now()) return null;
           return s.email;
         }
-        // Recuperacao de senha: nesta versao de teste (sem servidor) nada e enviado.
-        // O fluxo valida o destino e registra o pedido; o envio real exige
-        // servidor de e-mail (link/codigo) ou servico de SMS ligado ao backend.
-        function requestRecovery(channel, destination) {
+        // Recuperacao de senha sem custo (plano B): a pessoa pede pelo e-mail
+        // do aparelho dela para o suporte, que responde com um codigo de uso
+        // unico. Nenhum e-mail/SMS automatico e enviado pelo app.
+        function sha256Hex(text) {
+          var enc = new TextEncoder();
+          if (global.crypto && global.crypto.subtle && global.crypto.subtle.digest) {
+            return global.crypto.subtle.digest("SHA-256", enc.encode(text)).then(function (buf) {
+              var out = ""; new Uint8Array(buf).forEach(function (b) { out += ("0" + b.toString(16)).slice(-2); });
+              return out;
+            });
+          }
+          return Promise.resolve("");
+        }
+        function requestRecovery(channel, destination, accountEmail) {
           destination = String(destination || "").trim();
+          accountEmail = normalize(accountEmail || (channel === "email" ? destination : ""));
           if (channel === "sms") {
             var digits = destination.replace(/\D/g, "");
             if (digits.length < 10 || digits.length > 13)
               return Promise.resolve({ ok: false, error: "Digite um telefone válido com DDD, por exemplo (68) 99999-9999." });
-            return Promise.resolve({ ok: true, sent: false, channel: "sms", destination: destination,
-              message: "Pedido registrado para o telefone " + destination + ". Nesta versão de teste o SMS ainda não é enviado de verdade: falta ligar um serviço de envio de SMS ao servidor. Por enquanto, use a conta de teste ou crie uma conta nova." });
+          } else {
+            destination = normalize(destination);
+            if (!validEmail(destination)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
           }
-          var email = normalize(destination);
-          if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
-          return Promise.resolve({ ok: true, sent: false, channel: "email", destination: email,
-            message: "Pedido registrado para o e-mail " + email + ". Nesta versão de teste o e-mail ainda não é enviado de verdade: falta ligar um servidor de e-mail ao sistema de contas. Por enquanto, use a conta de teste ou crie uma conta nova." });
+          var subject = "Recuperação de senha - app Vidraceiro";
+          var lines = [
+            "Olá! Esqueci minha senha do app Vidraceiro e preciso de um código de recuperação para criar uma senha nova.",
+            "",
+            "E-mail da minha conta: " + (accountEmail || "(preencher)"),
+            channel === "sms"
+              ? "Prefiro receber o código neste telefone (SMS/WhatsApp): " + destination
+              : "Prefiro receber o código neste e-mail: " + destination,
+            "",
+            "Obrigado!"
+          ];
+          var mailto = "mailto:" + SUPPORT_EMAIL +
+            "?subject=" + encodeURIComponent(subject) +
+            "&body=" + encodeURIComponent(lines.join("\n"));
+          return Promise.resolve({ ok: true, sent: false, channel: channel, destination: destination, mailto: mailto,
+            message: "Abrimos seu aplicativo de e-mail com o pedido já preenchido para o suporte. " +
+              "Confira e toque em enviar. O suporte responde com um código de recuperação; " +
+              "depois volte aqui, toque em \u201cJá tenho um código\u201d e crie sua senha nova." });
+        }
+        function resetWithCode(email, code, newPassword) {
+          email = normalize(email);
+          code = String(code || "").trim().toUpperCase();
+          if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite o e-mail da conta." });
+          if (email === DEMO_EMAIL) return Promise.resolve({ ok: false, error: "A conta de teste não precisa de recuperação: a senha dela é teste123." });
+          if (!newPassword || newPassword.length < 6) return Promise.resolve({ ok: false, error: "A nova senha precisa ter pelo menos 6 caracteres." });
+          var data = load();
+          if (!data.users[email]) return { ok: false, error: "Não há conta com esse e-mail neste aparelho. Confira o e-mail ou crie uma conta." };
+          return sha256Hex("vidraceiro-recovery:" + code).then(function (hash) {
+            var d = load();
+            d.usedRecovery = Array.isArray(d.usedRecovery) ? d.usedRecovery : [];
+            if (!hash || RECOVERY_HASHES.indexOf(hash) === -1)
+              return { ok: false, error: "Código inválido. Confira o código que o suporte te enviou." };
+            if (d.usedRecovery.indexOf(hash) !== -1)
+              return { ok: false, error: "Esse código já foi usado neste aparelho. Peça um código novo ao suporte." };
+            var salt = b64(randomBytes(16));
+            return hashPassword(newPassword, salt).then(function (pwHash) {
+              var d2 = load();
+              d2.usedRecovery = Array.isArray(d2.usedRecovery) ? d2.usedRecovery : [];
+              d2.usedRecovery.push(hash);
+              d2.users[email].salt = salt; d2.users[email].hash = pwHash;
+              return startSession(d2, email, true);
+            });
+          });
         }
         global.VidraceiroAuth = {
           register: register, login: login, logout: logout,
-          currentUser: currentUser, ensureDemo: ensureDemo, requestRecovery: requestRecovery,
+          currentUser: currentUser, ensureDemo: ensureDemo, requestRecovery: requestRecovery, resetWithCode: resetWithCode, supportEmail: SUPPORT_EMAIL,
           demoEmail: DEMO_EMAIL, demoPassword: DEMO_PASSWORD
         };
       })(typeof window !== "undefined" ? window : globalThis);
@@ -2963,10 +3049,36 @@
         recEmailTab.addEventListener("click", function () { setRecChannel("email"); });
         recPhoneTab.addEventListener("click", function () { setRecChannel("sms"); });
         document.getElementById("authRecSend").addEventListener("click", function () {
-          window.VidraceiroAuth.requestRecovery(recChannel, recInput.value).then(function (result) {
-            recMsg.textContent = (result && (result.message || result.error)) || "Não foi possível registrar o pedido.";
+          window.VidraceiroAuth.requestRecovery(recChannel, recInput.value, emailEl.value).then(function (result) {
+            recMsg.textContent = (result && (result.message || result.error)) || "Não foi possível montar o pedido.";
             recMsg.className = "auth-msg " + (result && result.ok ? "auth-msg--ok" : "auth-msg--err");
+            if (result && result.ok && result.mailto) window.location.href = result.mailto;
           });
+        });
+        var codeMsg = document.getElementById("authCodeMsg");
+        document.getElementById("authCodeSubmit").addEventListener("click", function () {
+          var newPass = document.getElementById("authNewPassword").value;
+          var newConfirm = document.getElementById("authNewConfirm").value;
+          if (newPass !== newConfirm) {
+            codeMsg.textContent = "As senhas não conferem. Digite a mesma senha nova nos dois campos.";
+            codeMsg.className = "auth-msg auth-msg--err";
+            return;
+          }
+          codeMsg.textContent = "Conferindo o código…"; codeMsg.className = "auth-msg";
+          window.VidraceiroAuth.resetWithCode(
+            document.getElementById("authCodeEmail").value,
+            document.getElementById("authCode").value, newPass)
+            .then(function (result) {
+              if (result && result.ok) { codeMsg.textContent = ""; showApp(result.email); }
+              else {
+                codeMsg.textContent = (result && result.error) || "Não foi possível trocar a senha.";
+                codeMsg.className = "auth-msg auth-msg--err";
+              }
+            })
+            .catch(function () {
+              codeMsg.textContent = "Não foi possível trocar a senha. Tente de novo.";
+              codeMsg.className = "auth-msg auth-msg--err";
+            });
         });
         var current = window.VidraceiroAuth.currentUser();
         if (current) showApp(current); else showGate();

@@ -2626,12 +2626,24 @@
       .auth-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
       .auth-bar button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px;
         padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+      .pay-price { font-size: 40px; font-weight: 800; margin: 10px 0 2px; }
+      .pay-price small { font-size: 16px; font-weight: 600; color: #555; }
+      .pay-list { margin: 14px 0; padding-left: 20px; color: #333; font-size: 14.5px; line-height: 1.6; }
+      .pay-code { width: 100%; box-sizing: border-box; border: 1px dashed #999; border-radius: 12px;
+        padding: 12px; font-family: monospace; font-size: 13px; word-break: break-all; background: #fafafa; }
+      .pay-row { display: flex; gap: 10px; }
+      .pay-row .auth-field { flex: 1; }
+      .pay-test { background: #fff7e0; border: 1px dashed #b58900; border-radius: 12px; padding: 10px 12px;
+        font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+      .auth-demo .test-links { margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap; }
+      .auth-demo .test-links button { margin: 0; width: auto; background: none; color: #0a64d8;
+        padding: 0; font-size: 13px; text-decoration: underline; }
       @media print { .auth-gate, .auth-bar { display: none !important; } }
     </style>
     <div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="auth-card">
         <h2 id="authTitle">Vidraceiro</h2>
-        <p class="auth-sub">Entre para usar o app de orçamentos. Se é a primeira vez, crie sua conta com e-mail e senha.</p>
+        <p class="auth-sub">Entre para usar o app de orçamentos. Se é a primeira vez, crie sua conta com e-mail e senha. Os primeiros 30 dias neste aparelho são grátis; depois, a assinatura é R$ 49,90/mês.</p>
         <div class="auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
           <button type="button" id="authTabLogin" role="tab" aria-selected="true">Entrar</button>
           <button type="button" id="authTabRegister" role="tab" aria-selected="false">Criar conta</button>
@@ -2694,9 +2706,79 @@
           E-mail: teste@vidraceiro.app<br />
           Senha: teste123
           <button type="button" id="authDemoBtn">Entrar com a conta de teste</button>
+          <div class="test-links">
+            <button type="button" id="sealSimulateExpire">Simular fim dos 30 dias (teste)</button>
+            <button type="button" id="sealReset">Reiniciar selo (teste)</button>
+          </div>
         </div>
         <p class="auth-note">Versão de teste: nesta fase as contas ficam salvas só neste aparelho.
           O login com Google/Apple e as contas em servidor entram na próxima etapa.</p>
+      </div>
+    </div>
+    <!-- Selo de 30 dias + assinatura (versao de teste): o selo vive neste
+         aparelho. Pagamento real confirmado automaticamente exige gateway/
+         servidor; nesta versao o checkout e simulado e nao cobra nada. -->
+    <div class="auth-gate" id="payGate" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
+      <div class="auth-card">
+        <div id="payViewCard">
+          <h2 id="payTitle">Seu período grátis acabou</h2>
+          <p class="auth-sub" id="payCardText">Você usou os 30 dias grátis do Vidraceiro neste aparelho.
+            Para continuar usando a ferramenta, assine por:</p>
+          <p class="pay-price">R$ 49,90<small>/mês</small></p>
+          <ul class="pay-list">
+            <li>Orçamentos de vidro ilimitados</li>
+            <li>Desenho técnico 2D para a fornecedora</li>
+            <li>Nota do cliente e envio por WhatsApp</li>
+          </ul>
+          <button type="button" class="auth-main" id="paySubscribe">Assinar agora</button>
+          <p class="auth-note">Seus orçamentos salvos continuam guardados neste aparelho.
+            A ferramenta só volta a abrir depois da confirmação do pagamento.</p>
+          <button type="button" class="auth-link" id="payLogout">Sair da conta</button>
+        </div>
+        <div id="payViewCheckout" hidden>
+          <h2>Assinatura Vidraceiro</h2>
+          <p class="auth-sub">R$ 49,90 por 30 dias de uso. Escolha como pagar:</p>
+          <p class="pay-test"><strong>Versão de teste:</strong> este checkout é uma simulação para
+            demonstrar o fluxo. Nenhum valor é cobrado de verdade nesta versão.</p>
+          <div class="auth-choice" role="tablist" aria-label="Pix ou cartão">
+            <button type="button" id="payTabPix" role="tab" aria-selected="true">Pix</button>
+            <button type="button" id="payTabCard" role="tab" aria-selected="false">Cartão</button>
+          </div>
+          <div id="payPix">
+            <p class="auth-sub">Pague com o código Pix abaixo (código de exemplo, só para teste):</p>
+            <p class="pay-code" id="payPixCode"></p>
+            <button type="button" class="auth-social" id="payPixCopy">Copiar código Pix</button>
+            <button type="button" class="auth-main" id="payPixConfirm">Já paguei — confirmar pagamento (teste)</button>
+          </div>
+          <form id="payCardForm" novalidate hidden>
+            <label class="auth-field">Número do cartão
+              <input type="text" id="payCardNumber" inputmode="numeric" autocomplete="cc-number"
+                placeholder="0000 0000 0000 0000" maxlength="23" />
+            </label>
+            <label class="auth-field">Nome no cartão
+              <input type="text" id="payCardName" autocomplete="cc-name" placeholder="Nome impresso no cartão" />
+            </label>
+            <div class="pay-row">
+              <label class="auth-field">Validade
+                <input type="text" id="payCardExpiry" inputmode="numeric" autocomplete="cc-exp"
+                  placeholder="MM/AA" maxlength="5" />
+              </label>
+              <label class="auth-field">CVC
+                <input type="text" id="payCardCvc" inputmode="numeric" autocomplete="cc-csc"
+                  placeholder="123" maxlength="4" />
+              </label>
+            </div>
+            <button type="submit" class="auth-main" id="payCardSubmit">Pagar R$ 49,90 no cartão (teste)</button>
+          </form>
+          <p class="auth-msg" id="payMsg" aria-live="polite"></p>
+          <button type="button" class="auth-link" id="payBack">Voltar</button>
+        </div>
+        <div id="payViewReceipt" hidden>
+          <h2>Pagamento confirmado</h2>
+          <p class="auth-sub" id="payReceiptText"></p>
+          <p class="pay-test">Comprovante de simulação (versão de teste): nenhum valor foi cobrado.</p>
+          <button type="button" class="auth-main" id="payReceiptUse">Usar o app</button>
+        </div>
       </div>
     </div>
     <script id="auth-core">
@@ -2961,6 +3043,16 @@
         }
         function showApp(email) {
           gate.hidden = true;
+          document.body.classList.add("auth-locked");
+          bar.hidden = true;
+          if (window.VidraceiroPaywall && !window.VidraceiroPaywall.check(email, {
+            onLogout: function () {
+              window.VidraceiroAuth.logout();
+              showGate();
+              setMsg("Você saiu. Entre de novo para continuar.", "ok");
+            },
+            onUnlock: function () { showApp(email); }
+          })) return;
           document.body.classList.remove("auth-locked");
           bar.hidden = false;
           var who = document.getElementById("authWho");
@@ -3083,6 +3175,236 @@
         var current = window.VidraceiroAuth.currentUser();
         if (current) showApp(current); else showGate();
         window.VidraceiroAuth.ensureDemo();
+      })();
+    </script>
+    <script id="seal-core">
+      (function (global) {
+        "use strict";
+        // Selo do aparelho: 30 dias corridos gratis a partir do primeiro
+        // login neste aparelho. Fechar/reabrir, sair/entrar ou criar outra
+        // conta no mesmo aparelho NAO reinicia. Sem relogio na tela.
+        // Limite honesto: o selo vive neste aparelho; limpar os dados do
+        // site ou trocar de celular comeca um selo novo. Selo forte, amarrado
+        // na conta, pede servidor (etapa futura).
+        var KEY = "vidraceiro-selo-v1";
+        var TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
+        var PRICE = 49.90;
+        var mem = null;
+        function load() {
+          try {
+            var raw = global.localStorage && global.localStorage.getItem(KEY);
+            if (raw) { var d = JSON.parse(raw); if (d && d.start) return d; }
+          } catch (e) {}
+          return mem;
+        }
+        function save(data) {
+          mem = data;
+          try { if (global.localStorage) global.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+        }
+        function ensure() {
+          var d = load();
+          if (!d) { d = { start: Date.now(), paidUntil: null, payments: [] }; save(d); }
+          return d;
+        }
+        function status(now) {
+          var d = ensure();
+          now = now || Date.now();
+          var trialEnd = d.start + TRIAL_MS;
+          var paidUntil = d.paidUntil || 0;
+          var allowed = now < trialEnd || now < paidUntil;
+          return {
+            allowed: allowed,
+            phase: allowed ? (now < paidUntil ? "paid" : "trial")
+                           : (paidUntil ? "blocked-paid" : "blocked-trial"),
+            start: d.start, trialEnd: trialEnd, paidUntil: paidUntil || null,
+            price: PRICE
+          };
+        }
+        // Liberacao apos pagamento confirmado: soma 30 dias a partir de agora
+        // (ou do vencimento atual, se ainda estiver valendo).
+        function confirmPayment(method) {
+          var d = ensure();
+          var now = Date.now();
+          var base = Math.max(now, d.paidUntil || 0);
+          d.paidUntil = base + TRIAL_MS;
+          var receipt = {
+            id: "VID-" + now.toString(36).toUpperCase(),
+            method: method, amount: PRICE, when: now, until: d.paidUntil
+          };
+          d.payments = Array.isArray(d.payments) ? d.payments : [];
+          d.payments.push(receipt);
+          if (d.payments.length > 24) d.payments = d.payments.slice(-24);
+          save(d);
+          return receipt;
+        }
+        // Apenas para teste/demonstracao nesta versao:
+        function simulateExpire() {
+          var d = ensure();
+          d.start = Date.now() - TRIAL_MS - 1000;
+          d.paidUntil = null;
+          save(d);
+          return status();
+        }
+        function reset() {
+          mem = null;
+          try { if (global.localStorage) global.localStorage.removeItem(KEY); } catch (e) {}
+        }
+        global.VidraceiroSeal = {
+          status: status, ensure: ensure, confirmPayment: confirmPayment,
+          simulateExpire: simulateExpire, reset: reset, price: PRICE
+        };
+      })(typeof window !== "undefined" ? window : globalThis);
+    </script>
+    <script>
+      (function () {
+        "use strict";
+        var gate = document.getElementById("payGate");
+        if (!gate || !window.VidraceiroSeal) return;
+        var views = {
+          card: document.getElementById("payViewCard"),
+          checkout: document.getElementById("payViewCheckout"),
+          receipt: document.getElementById("payViewReceipt")
+        };
+        var msg = document.getElementById("payMsg");
+        var callbacks = {};
+        var activeEmail = null;
+        function show(view) {
+          Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
+          gate.hidden = false;
+          document.body.classList.add("auth-locked");
+        }
+        function hide() {
+          gate.hidden = true;
+          document.body.classList.remove("auth-locked");
+        }
+        function fmtDate(ts) {
+          return new Date(ts).toLocaleDateString("pt-BR");
+        }
+        function setMsg(text, kind) {
+          msg.textContent = text || "";
+          msg.className = "auth-msg" + (kind ? " auth-msg--" + kind : "");
+        }
+        function openCard(st) {
+          var title = document.getElementById("payTitle");
+          var text = document.getElementById("payCardText");
+          if (st.phase === "blocked-paid") {
+            title.textContent = "Sua assinatura venceu";
+            text.textContent = "Sua assinatura do Vidraceiro venceu em " + fmtDate(st.paidUntil) +
+              ". Para continuar usando a ferramenta, renove por:";
+          } else {
+            title.textContent = "Seu período grátis acabou";
+            text.textContent = "Você usou os 30 dias grátis do Vidraceiro neste aparelho " +
+              "(de " + fmtDate(st.start) + " a " + fmtDate(st.trialEnd) + "). " +
+              "Para continuar usando a ferramenta, assine por:";
+          }
+          show("card");
+        }
+        // Chamado a cada login/reabertura: grava o selo no primeiro login e
+        // so libera a ferramenta dentro dos 30 dias ou com assinatura paga.
+        function check(email, cb) {
+          activeEmail = email;
+          callbacks = cb || {};
+          var st = window.VidraceiroSeal.status();
+          if (st.allowed) { hide(); return true; }
+          openCard(st);
+          return false;
+        }
+        // Se vencer com o app aberto, bloqueia sem precisar recarregar.
+        setInterval(function () {
+          if (!activeEmail || !gate.hidden) return;
+          var st = window.VidraceiroSeal.status();
+          if (!st.allowed) openCard(st);
+        }, 30000);
+        document.getElementById("payLogout").addEventListener("click", function () {
+          activeEmail = null;
+          hide();
+          if (callbacks.onLogout) callbacks.onLogout();
+        });
+        document.getElementById("paySubscribe").addEventListener("click", function () {
+          setMsg("");
+          document.getElementById("payPixCode").textContent =
+            "PIX-TESTE-VIDRACEIRO-49.90-" + Math.random().toString(36).slice(2, 10).toUpperCase() +
+            " (código de exemplo — não pague de verdade)";
+          show("checkout");
+        });
+        document.getElementById("payBack").addEventListener("click", function () {
+          openCard(window.VidraceiroSeal.status());
+        });
+        var tabPix = document.getElementById("payTabPix");
+        var tabCard = document.getElementById("payTabCard");
+        function setMethod(method) {
+          tabPix.setAttribute("aria-selected", method === "pix" ? "true" : "false");
+          tabCard.setAttribute("aria-selected", method === "card" ? "true" : "false");
+          document.getElementById("payPix").hidden = method !== "pix";
+          document.getElementById("payCardForm").hidden = method !== "card";
+          setMsg("");
+        }
+        tabPix.addEventListener("click", function () { setMethod("pix"); });
+        tabCard.addEventListener("click", function () { setMethod("card"); });
+        document.getElementById("payPixCopy").addEventListener("click", function () {
+          var code = document.getElementById("payPixCode").textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(function () {
+              setMsg("Código copiado.", "ok");
+            }).catch(function () { setMsg("Não foi possível copiar. Selecione o código manualmente.", "err"); });
+          } else setMsg("Selecione o código e copie manualmente.", "err");
+        });
+        function paid(method) {
+          var receipt = window.VidraceiroSeal.confirmPayment(method);
+          document.getElementById("payReceiptText").textContent =
+            "Assinatura de R$ 49,90 (" + (method === "pix" ? "Pix" : "cartão") + ") confirmada para " +
+            (activeEmail || "sua conta") + ". Ferramenta liberada até " + fmtDate(receipt.until) +
+            ". Comprovante " + receipt.id + ".";
+          show("receipt");
+        }
+        document.getElementById("payPixConfirm").addEventListener("click", function () {
+          setMsg("Confirmando pagamento…");
+          setTimeout(function () { paid("pix"); }, 600);
+        });
+        function luhn(digits) {
+          var sum = 0, alt = false;
+          for (var i = digits.length - 1; i >= 0; i--) {
+            var n = digits.charCodeAt(i) - 48;
+            if (alt) { n *= 2; if (n > 9) n -= 9; }
+            sum += n; alt = !alt;
+          }
+          return digits.length >= 13 && sum % 10 === 0;
+        }
+        document.getElementById("payCardForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var number = document.getElementById("payCardNumber").value.replace(/\D/g, "");
+          var name = document.getElementById("payCardName").value.trim();
+          var expiry = document.getElementById("payCardExpiry").value.trim();
+          var cvc = document.getElementById("payCardCvc").value.replace(/\D/g, "");
+          if (!luhn(number)) { setMsg("Confira o número do cartão.", "err"); return; }
+          if (!name) { setMsg("Digite o nome impresso no cartão.", "err"); return; }
+          var m = expiry.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+          if (!m) { setMsg("Validade no formato MM/AA.", "err"); return; }
+          var expDate = new Date(2000 + Number(m[2]), Number(m[1]), 1);
+          if (expDate <= new Date()) { setMsg("Este cartão está vencido.", "err"); return; }
+          if (cvc.length < 3) { setMsg("Confira o código CVC.", "err"); return; }
+          // Nesta versao de teste nenhum dado do cartao sai do aparelho nem e guardado.
+          setMsg("Processando pagamento…");
+          setTimeout(function () { paid("card"); }, 600);
+        });
+        document.getElementById("payReceiptUse").addEventListener("click", function () {
+          hide();
+          if (callbacks.onUnlock) callbacks.onUnlock();
+        });
+        // Botoes de teste na caixa da conta demo (sair antes da producao):
+        var simBtn = document.getElementById("sealSimulateExpire");
+        if (simBtn) simBtn.addEventListener("click", function () {
+          window.VidraceiroSeal.simulateExpire();
+          var m = document.getElementById("authMsg");
+          if (m) { m.textContent = "Teste: selo vencido. Entre com qualquer conta para ver o card de assinatura."; m.className = "auth-msg auth-msg--ok"; }
+        });
+        var resetBtn = document.getElementById("sealReset");
+        if (resetBtn) resetBtn.addEventListener("click", function () {
+          window.VidraceiroSeal.reset();
+          var m = document.getElementById("authMsg");
+          if (m) { m.textContent = "Teste: selo reiniciado. O próximo login começa novos 30 dias grátis."; m.className = "auth-msg auth-msg--ok"; }
+        });
+        window.VidraceiroPaywall = { check: check };
       })();
     </script>
     <script>

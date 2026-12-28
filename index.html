@@ -2248,10 +2248,14 @@
           var B = window.OrcaVidroBackup;
           if (B && $("bkLast")) $("bkLast").textContent = B.textoUltimoBackup();
         }
+        function sealRecord() {
+          try { return window.VidraceiroSeal ? window.VidraceiroSeal.exportRecord() : null; }
+          catch (e) { return null; }
+        }
         function backupText() {
-          var B = window.OrcaVidroBackup, extra = { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null };
+          var B = window.OrcaVidroBackup, extra = { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null, selo: sealRecord() };
           if (B) return JSON.stringify(B.criarBackup(clone(quotes), extra), null, 2);
-          return JSON.stringify({ app: "orcamento-vidracaria", versao: 1, exportado: new Date().toISOString(), prices: extra.prices, quotes: clone(quotes), draft: extra.draft }, null, 2);
+          return JSON.stringify({ app: "orcamento-vidracaria", versao: 1, exportado: new Date().toISOString(), prices: extra.prices, quotes: clone(quotes), draft: extra.draft, selo: extra.selo }, null, 2);
         }
         bkLastUpdate(); window.addEventListener("load", bkLastUpdate);
         function showBackupText(text) {
@@ -2262,7 +2266,7 @@
           var B = window.OrcaVidroBackup;
           if (B) {
             $("bkOutWrap").hidden = true; $("bkOutActs").hidden = true;
-            B.exportarBackup(clone(quotes), { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null }).then(function (r) {
+            B.exportarBackup(clone(quotes), { prices: clone(prices), draft: draftValue() ? clone(draftValue()) : null, selo: sealRecord() }).then(function (r) {
               say(bkMsg, r.mensagem, !r.ok && !r.cancelado);
               bkLastUpdate();
               if (r.ok) $("bkShowWrap").hidden = false;
@@ -2321,12 +2325,20 @@
           });
           if (hasP && !(Array.isArray(o.prices.glasses) || Array.isArray(o.prices.pieces) || o.prices.cfg)) throw new Error("A tabela de preços do backup está com defeito.");
           var d = o.draft && typeof o.draft === "object" && Array.isArray(o.draft.itens) && !o.draft.exemplo ? o.draft : null;
-          return { prices: hasP ? o.prices : null, quotes: qs, draft: d, skipped: skipped };
+          return { prices: hasP ? o.prices : null, quotes: qs, draft: d, skipped: skipped, selo: o.selo || null };
         }
         function plural(n) { return n + " orçamento" + (n === 1 ? "" : "s"); }
         function importDone(n, mode, b, err) {
           var t = (err ? "Importação parou no meio: " + err + " " : "") + plural(n) + " importado" + (n === 1 ? "" : "s") +
             (mode === "replace" ? (b.prices ? ", tabela de preços substituída." : ".") : ".") + (b.skipped ? " " + plural(b.skipped) + " com defeito ficaram de fora." : "");
+          if (!err && b.selo && window.VidraceiroSeal) {
+            // O selo do backup entra na reconciliacao: nao reinicia nem
+            // estende o periodo gratis; registro adulterado e ignorado.
+            var r = window.VidraceiroSeal.importRecord(b.selo);
+            if (r === "aplicado") t += " Registro do período grátis/assinatura restaurado do backup.";
+            else if (r === "ignorado") t += " O registro de assinatura do backup não pôde ser conferido e foi ignorado.";
+            if (window.VidraceiroPaywall && window.VidraceiroPaywall.recheck) window.VidraceiroPaywall.recheck();
+          }
           say(bkMsg, t, !!err);
           if (!err) { $("bkIn").value = ""; $("bkFile").value = ""; }
         }
@@ -3516,11 +3528,71 @@
           return mem;
         }).catch(function () { readyDone = true; return mem; });
 
+        // --- Selo dentro do backup (28/12/2026) ---
+        // O backup do cliente carrega o registro do selo/assinatura junto
+        // com os orcamentos: ao importar (inclusive em aparelho novo), o
+        // selo volta e entra na mesma reconciliacao dos espelhos (inicio
+        // mais antigo, pagamento mais distante), entao importar backup
+        // antigo nao reinicia nem estende o periodo gratis, e assinatura
+        // paga valida nao encurta. O registro vai ASSINADO: editar a data
+        // na mao dentro do arquivo invalida a assinatura e aquele registro
+        // e ignorado na importacao (o resto do backup importa normal, sem
+        // conceder dias). E protecao contra edicao casual do arquivo; selo
+        // a prova de tudo so com servidor (etapa futura).
+        var BACKUP_SALT = "vidraceiro-selo-backup-v1";
+        function hash53(str, seed) {
+          var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+          for (var i = 0; i < str.length; i++) {
+            var ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+          }
+          h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+          h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+          return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+        }
+        function canonical(d) {
+          var pays = (d.payments || []).map(function (p) {
+            return [p && p.id, p && p.method, p && p.amount, p && p.when, p && p.until].join(":");
+          }).join(";");
+          return BACKUP_SALT + "|" + d.start + "|" + (d.paidUntil || 0) + "|" + pays;
+        }
+        function sign(d) {
+          var c = canonical(d);
+          return hash53(c, 0x9e3779b9) + hash53(c, 0x85ebca6b);
+        }
+        // Registro do selo para ir no arquivo de backup (null se ainda nao
+        // houver selo; exportar nao cria selo).
+        function exportRecord() {
+          var d = load();
+          if (!d) return null;
+          var rec = { v: 1, start: d.start, paidUntil: d.paidUntil, payments: d.payments };
+          rec.sig = sign(rec);
+          return rec;
+        }
+        // Importa o selo vindo de um backup. Retorna "aplicado", "ignorado"
+        // (assinatura nao confere / registro invalido) ou "sem-selo".
+        function importRecord(rec) {
+          if (!rec || typeof rec !== "object") return "sem-selo";
+          var d = norm(rec);
+          if (!d || rec.v !== 1 || typeof rec.sig !== "string" || rec.sig !== sign(d)) {
+            return "ignorado";
+          }
+          var now = Date.now();
+          // Sanidade: inicio no futuro ou pagamento absurdamente distante
+          // nao e registro legitimo deste app.
+          if (d.start > now + 24 * 60 * 60 * 1000) return "ignorado";
+          if (d.paidUntil && d.paidUntil > now + 5 * 365 * 24 * 60 * 60 * 1000) return "ignorado";
+          save(merge(load(), d));
+          return "aplicado";
+        }
+
         global.VidraceiroSeal = {
           status: status, ensure: ensure, confirmPayment: confirmPayment,
           simulateExpire: simulateExpire, reset: reset, price: PRICE,
           ready: ready, needsRestoreCheck: needsRestoreCheck,
-          mirrors: mirrors, mirrorsAsync: mirrorsAsync
+          mirrors: mirrors, mirrorsAsync: mirrorsAsync,
+          exportRecord: exportRecord, importRecord: importRecord
         };
       })(typeof window !== "undefined" ? window : globalThis);
     </script>
@@ -3687,7 +3759,15 @@
           var m = document.getElementById("authMsg");
           if (m) { m.textContent = "Teste: selo reiniciado. O próximo login começa novos 30 dias grátis."; m.className = "auth-msg auth-msg--ok"; }
         });
-        window.VidraceiroPaywall = { check: check };
+        // Reconfere o selo sem novo login (ex.: depois de importar um
+        // backup que trouxe o registro do selo/assinatura).
+        function recheck() {
+          if (!activeEmail) return;
+          var st = window.VidraceiroSeal.status();
+          if (!st.allowed) openCard(st);
+          else hide();
+        }
+        window.VidraceiroPaywall = { check: check, recheck: recheck };
       })();
     </script>
     <script>

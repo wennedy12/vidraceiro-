@@ -1970,6 +1970,7 @@
         }
         function blank() {
           Q = newQuote(); fillForm(); renderItems(); update();
+          saveDraftNow(); // limpa o rascunho salvo na hora: atualizar a pagina nao traz o orcamento de volta
           window.scrollTo({ top: 0 });
         }
         $("newQuote").addEventListener("click", function () {
@@ -2386,7 +2387,7 @@
       // PWA: registra o service worker (cache offline). Sem efeito em file://.
       if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
         window.addEventListener("load", function () {
-          navigator.serviceWorker.register("sw.js").catch(function () {});
+          navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update(); }).catch(function () {});
         });
       }
     </script>

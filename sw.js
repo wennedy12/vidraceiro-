@@ -1,7 +1,7 @@
 /* Vidraceiro PWA — service worker
-   Cache-first para os arquivos do app (funciona offline depois da 1ª visita).
+   Rede primeiro para os arquivos do app (atualizacao chega na hora); cache como reserva offline.
    Fontes do Google: cache em tempo de execução quando houver rede. */
-var CACHE = "vidraceiro-v8";
+var CACHE = "vidraceiro-v9";
 var ASSETS = [
   "./",
   "./index.html",
@@ -52,18 +52,19 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // Arquivos do próprio app: cache primeiro, rede como reserva.
+  // Arquivos do próprio app: rede primeiro (para a atualização chegar),
+  // cache como reserva quando estiver offline.
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then(function (cached) {
-        if (cached) return cached;
-        return fetch(req).then(function (res) {
-          if (res && res.ok) {
-            var copy = res.clone();
-            caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-          }
-          return res;
-        }).catch(function () {
+      fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (cached) {
+          if (cached) return cached;
           // Navegação offline sem cache da página: cai para o index.
           if (req.mode === "navigate") return caches.match("./index.html");
         });

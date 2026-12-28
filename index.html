@@ -2578,6 +2578,295 @@
         localNote();
       })();
     </script>
+    <!-- Login (versao de teste): contas salvas neste aparelho, senha com hash.
+         Login real com servidor/Google/Apple exige backend de autenticacao. -->
+    <style>
+      .auth-gate { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+        padding: 20px; background: linear-gradient(160deg, #10233b, #1d1d1f 70%); overflow-y: auto; }
+      .auth-gate[hidden] { display: none !important; }
+      body.auth-locked { overflow: hidden; }
+      .auth-card { width: 100%; max-width: 400px; background: #fff; color: #1d1d1f; border-radius: 20px;
+        padding: 28px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.45); font-family: inherit; }
+      .auth-card h2 { margin: 0 0 4px; font-size: 26px; }
+      .auth-sub { margin: 0 0 18px; color: #555; font-size: 14px; line-height: 1.45; }
+      .auth-tabs { display: flex; background: #eee; border-radius: 999px; padding: 4px; margin-bottom: 16px; }
+      .auth-tabs button { flex: 1; border: 0; background: transparent; padding: 10px; border-radius: 999px;
+        font: inherit; font-weight: 600; cursor: pointer; color: #555; }
+      .auth-tabs button[aria-selected="true"] { background: #1d1d1f; color: #fff; }
+      .auth-field { display: block; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+      .auth-field input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 13px 14px;
+        border: 1px solid #ccc; border-radius: 12px; font: inherit; font-size: 16px; }
+      .auth-main { width: 100%; border: 0; border-radius: 12px; padding: 14px; background: #0a64d8; color: #fff;
+        font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+      .auth-main:disabled { opacity: .6; }
+      .auth-msg { min-height: 20px; margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+      .auth-msg--err { color: #b3261e; }
+      .auth-msg--ok { color: #146c2e; }
+      .auth-div { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #888; font-size: 13px; }
+      .auth-div::before, .auth-div::after { content: ""; flex: 1; height: 1px; background: #ddd; }
+      .auth-social { width: 100%; border: 1px solid #ccc; border-radius: 12px; padding: 13px; background: #fff;
+        font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+      .auth-demo { margin-top: 16px; background: #eef4ff; border: 1px dashed #0a64d8; border-radius: 12px;
+        padding: 14px; font-size: 14px; line-height: 1.55; }
+      .auth-demo button { margin-top: 10px; width: 100%; border: 0; border-radius: 10px; padding: 11px;
+        background: #1d1d1f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+      .auth-note { margin: 14px 0 0; color: #777; font-size: 12.5px; line-height: 1.5; }
+      .auth-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+      .auth-bar button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px;
+        padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+      @media print { .auth-gate, .auth-bar { display: none !important; } }
+    </style>
+    <div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-card">
+        <h2 id="authTitle">Vidraceiro</h2>
+        <p class="auth-sub">Entre para usar o app de orçamentos. Se é a primeira vez, crie sua conta com e-mail e senha.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
+          <button type="button" id="authTabLogin" role="tab" aria-selected="true">Entrar</button>
+          <button type="button" id="authTabRegister" role="tab" aria-selected="false">Criar conta</button>
+        </div>
+        <form id="authForm" novalidate>
+          <label class="auth-field">E-mail
+            <input type="email" id="authEmail" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" />
+          </label>
+          <label class="auth-field">Senha
+            <input type="password" id="authPassword" autocomplete="current-password" placeholder="Sua senha" />
+          </label>
+          <label class="auth-field" id="authConfirmWrap" hidden>Confirmar senha
+            <input type="password" id="authConfirm" autocomplete="new-password" placeholder="Repita a senha" />
+          </label>
+          <button class="auth-main" type="submit" id="authSubmit">Entrar</button>
+          <p class="auth-msg" id="authMsg" aria-live="polite"></p>
+        </form>
+        <div class="auth-div">ou</div>
+        <button type="button" class="auth-social" id="authGoogle">Entrar com Google</button>
+        <button type="button" class="auth-social" id="authApple">Entrar com Apple</button>
+        <div class="auth-demo">
+          <strong>Conta de teste (demonstração)</strong><br />
+          E-mail: teste@vidraceiro.app<br />
+          Senha: teste123
+          <button type="button" id="authDemoBtn">Entrar com a conta de teste</button>
+        </div>
+        <p class="auth-note">Versão de teste: nesta fase as contas ficam salvas só neste aparelho.
+          O login com Google/Apple e as contas em servidor entram na próxima etapa.</p>
+      </div>
+    </div>
+    <script id="auth-core">
+      (function (global) {
+        "use strict";
+        var KEY = "vidraceiro-auth-v1";
+        var DEMO_EMAIL = "teste@vidraceiro.app";
+        var DEMO_PASSWORD = "teste123";
+        var SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+        var mem = null;
+        function load() {
+          try {
+            var raw = global.localStorage && global.localStorage.getItem(KEY);
+            if (raw) { var d = JSON.parse(raw); if (d && d.users) return d; }
+          } catch (e) {}
+          if (mem) return mem;
+          return { users: {}, session: null };
+        }
+        function save(data) {
+          mem = data;
+          try { if (global.localStorage) global.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+        }
+        function normalize(email) { return String(email || "").trim().toLowerCase(); }
+        function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); }
+        function b64(bytes) {
+          var s = ""; bytes.forEach(function (b) { s += String.fromCharCode(b); });
+          return global.btoa(s);
+        }
+        function unb64(str) {
+          var s = global.atob(str), out = new Uint8Array(s.length);
+          for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+          return out;
+        }
+        function randomBytes(n) {
+          var a = new Uint8Array(n);
+          if (global.crypto && global.crypto.getRandomValues) global.crypto.getRandomValues(a);
+          else for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+          return a;
+        }
+        // Senha nunca e guardada em texto puro: PBKDF2-SHA256 com salt por conta.
+        function hashPassword(password, saltB64) {
+          var enc = new TextEncoder();
+          if (global.crypto && global.crypto.subtle && global.crypto.subtle.importKey) {
+            return global.crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"])
+              .then(function (key) {
+                return global.crypto.subtle.deriveBits(
+                  { name: "PBKDF2", salt: unb64(saltB64), iterations: 120000, hash: "SHA-256" }, key, 256);
+              })
+              .then(function (bits) { return b64(new Uint8Array(bits)); });
+          }
+          // Reserva para ambientes sem WebCrypto: hash iterado (ainda sem texto puro).
+          return Promise.resolve().then(function () {
+            var h = saltB64 + "|" + password;
+            for (var r = 0; r < 5000; r++) {
+              var x = 5381;
+              for (var i = 0; i < h.length; i++) x = ((x * 33) ^ h.charCodeAt(i)) >>> 0;
+              h = x.toString(16) + "|" + saltB64 + "|" + password;
+            }
+            return "fb:" + h.split("|")[0];
+          });
+        }
+        function startSession(data, email) {
+          var tokenBytes = randomBytes(24), token = "";
+          tokenBytes.forEach(function (b) { token += ("0" + b.toString(16)).slice(-2); });
+          data.session = { email: email, token: token, exp: Date.now() + SESSION_MS };
+          save(data);
+          return { ok: true, email: email };
+        }
+        function ensureDemo() {
+          var data = load();
+          if (data.users[DEMO_EMAIL]) return Promise.resolve({ ok: true, email: DEMO_EMAIL });
+          var salt = b64(randomBytes(16));
+          return hashPassword(DEMO_PASSWORD, salt).then(function (hash) {
+            var d = load();
+            if (!d.users[DEMO_EMAIL]) {
+              d.users[DEMO_EMAIL] = { salt: salt, hash: hash, demo: true, created: new Date().toISOString() };
+              save(d);
+            }
+            return { ok: true, email: DEMO_EMAIL };
+          });
+        }
+        function register(email, password) {
+          email = normalize(email);
+          if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
+          if (!password || password.length < 6) return Promise.resolve({ ok: false, error: "A senha precisa ter pelo menos 6 caracteres." });
+          return ensureDemo().then(function () {
+            var data = load();
+            if (data.users[email]) return { ok: false, error: "Já existe uma conta com esse e-mail neste aparelho. Toque em Entrar." };
+            var salt = b64(randomBytes(16));
+            return hashPassword(password, salt).then(function (hash) {
+              var d = load();
+              d.users[email] = { salt: salt, hash: hash, created: new Date().toISOString() };
+              return startSession(d, email);
+            });
+          });
+        }
+        function login(email, password) {
+          email = normalize(email);
+          if (!validEmail(email)) return Promise.resolve({ ok: false, error: "Digite um e-mail válido." });
+          if (!password) return Promise.resolve({ ok: false, error: "Digite sua senha." });
+          return ensureDemo().then(function () {
+            var data = load(), user = data.users[email];
+            if (!user) return { ok: false, error: "E-mail ou senha incorretos." };
+            return hashPassword(password, user.salt).then(function (hash) {
+              if (hash !== user.hash) return { ok: false, error: "E-mail ou senha incorretos." };
+              return startSession(load(), email);
+            });
+          });
+        }
+        function logout() {
+          var data = load(); data.session = null; save(data);
+          return { ok: true };
+        }
+        function currentUser() {
+          var data = load(), s = data.session;
+          if (!s || !s.email || !data.users[s.email] || !s.exp || s.exp < Date.now()) return null;
+          return s.email;
+        }
+        global.VidraceiroAuth = {
+          register: register, login: login, logout: logout,
+          currentUser: currentUser, ensureDemo: ensureDemo,
+          demoEmail: DEMO_EMAIL, demoPassword: DEMO_PASSWORD
+        };
+      })(typeof window !== "undefined" ? window : globalThis);
+    </script>
+    <script>
+      (function () {
+        "use strict";
+        var gate = document.getElementById("authGate");
+        if (!gate || !window.VidraceiroAuth) return;
+        var mode = "login";
+        var tabLogin = document.getElementById("authTabLogin");
+        var tabRegister = document.getElementById("authTabRegister");
+        var form = document.getElementById("authForm");
+        var emailEl = document.getElementById("authEmail");
+        var passEl = document.getElementById("authPassword");
+        var confirmWrap = document.getElementById("authConfirmWrap");
+        var confirmEl = document.getElementById("authConfirm");
+        var submitEl = document.getElementById("authSubmit");
+        var msgEl = document.getElementById("authMsg");
+        var bar = document.createElement("div");
+        bar.className = "auth-bar x-noprint";
+        bar.hidden = true;
+        bar.innerHTML = '<span id="authWho"></span><button type="button" id="authLogout">Sair</button>';
+        var top = document.querySelector(".x-top");
+        if (top) top.appendChild(bar);
+        function setMsg(text, kind) {
+          msgEl.textContent = text || "";
+          msgEl.className = "auth-msg" + (kind ? " auth-msg--" + kind : "");
+        }
+        function setMode(next) {
+          mode = next;
+          tabLogin.setAttribute("aria-selected", mode === "login" ? "true" : "false");
+          tabRegister.setAttribute("aria-selected", mode === "register" ? "true" : "false");
+          confirmWrap.hidden = mode !== "register";
+          submitEl.textContent = mode === "register" ? "Criar conta e entrar" : "Entrar";
+          passEl.setAttribute("autocomplete", mode === "register" ? "new-password" : "current-password");
+          setMsg("");
+        }
+        function showApp(email) {
+          gate.hidden = true;
+          document.body.classList.remove("auth-locked");
+          bar.hidden = false;
+          var who = document.getElementById("authWho");
+          if (who) who.textContent = email;
+        }
+        function showGate() {
+          gate.hidden = false;
+          document.body.classList.add("auth-locked");
+          bar.hidden = true;
+          passEl.value = ""; confirmEl.value = "";
+        }
+        function busy(on) { submitEl.disabled = !!on; }
+        function handle(result) {
+          busy(false);
+          if (result && result.ok) { setMsg(""); showApp(result.email); }
+          else setMsg((result && result.error) || "Não foi possível entrar. Tente de novo.", "err");
+        }
+        tabLogin.addEventListener("click", function () { setMode("login"); });
+        tabRegister.addEventListener("click", function () { setMode("register"); });
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (mode === "register" && passEl.value !== confirmEl.value) {
+            setMsg("As senhas não conferem. Digite a mesma senha nos dois campos.", "err");
+            return;
+          }
+          busy(true); setMsg(mode === "register" ? "Criando sua conta…" : "Entrando…");
+          var action = mode === "register"
+            ? window.VidraceiroAuth.register(emailEl.value, passEl.value)
+            : window.VidraceiroAuth.login(emailEl.value, passEl.value);
+          action.then(handle).catch(function () { handle({ ok: false }); });
+        });
+        document.getElementById("authDemoBtn").addEventListener("click", function () {
+          setMode("login");
+          emailEl.value = window.VidraceiroAuth.demoEmail;
+          passEl.value = window.VidraceiroAuth.demoPassword;
+          busy(true); setMsg("Entrando com a conta de teste…");
+          window.VidraceiroAuth.login(emailEl.value, passEl.value)
+            .then(handle).catch(function () { handle({ ok: false }); });
+        });
+        function social(provider) {
+          setMsg("Entrar com " + provider + " ainda não está ligado nesta versão de teste. " +
+            "Para ligar de verdade, precisa conectar um provedor de contas (servidor). " +
+            "Por enquanto, entre com e-mail e senha ou com a conta de teste.", "err");
+        }
+        document.getElementById("authGoogle").addEventListener("click", function () { social("Google"); });
+        document.getElementById("authApple").addEventListener("click", function () { social("Apple"); });
+        bar.addEventListener("click", function (e) {
+          if (e.target && e.target.id === "authLogout") {
+            window.VidraceiroAuth.logout();
+            showGate();
+            setMsg("Você saiu. Entre de novo para continuar.", "ok");
+          }
+        });
+        var current = window.VidraceiroAuth.currentUser();
+        if (current) showApp(current); else showGate();
+        window.VidraceiroAuth.ensureDemo();
+      })();
+    </script>
     <script>
       // PWA: registra o service worker (cache offline). Sem efeito em file://.
       if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {

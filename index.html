@@ -255,6 +255,8 @@
               <label class="x-field"><span>Desconto à vista %</span><input type="text" inputmode="decimal" data-o="desconto" /></label>
               <label class="x-field"><span>Parcelas (vezes)</span><input type="text" inputmode="numeric" data-o="parcelas" /></label>
               <label class="x-field"><span>Juros % ao mês</span><input type="text" inputmode="decimal" data-o="juros" /></label>
+              <label class="x-field"><span>Prazo de entrega (dias)</span><input type="text" inputmode="numeric" data-o="prazo" /></label>
+              <label class="x-field"><span>Garantia (dias)</span><input type="text" inputmode="numeric" data-o="garantia" /></label>
             </div>
             <div class="x-field"><span>Forma de pagamento</span>
               <div class="x-seg" id="pagamento">
@@ -531,6 +533,7 @@
         function pad(n) { return (n < 10 ? "0" : "") + n; }
         function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
         function fmtDate(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+        function diasTxt(v) { var n = Math.round(n0(v)); return n > 0 ? n + (n === 1 ? " dia" : " dias") : ""; }
         function addDays(iso, n) { var p = String(iso).split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
         function uid(p) { return p + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
         var STATUS = { aberto: "Em aberto", aprovado: "Aprovado", recusado: "Recusado" };
@@ -648,7 +651,7 @@
           cfg: {
             nome: "Minha Vidraçaria", fone: "", cnpj: "", cidade: "Rio Branco – AC",
             impostos: 6, comissao: 0, margem: 30, perdaComum: 10, perdaTemp: 0, arred: 5, areaMin: 0.25, transpasse: 5,
-            prazo: "7 a 10 dias úteis", validade: 7, garantia: "90 dias", arredPreco: false
+            arredPreco: false
           }
         };
 
@@ -796,7 +799,7 @@
           return { id: uid("q"), data: today(), status: "aberto", cliente: { nome: "", fone: "", end: "", obs: "" },
             itens: [newItem(prices.pieces[0].id)], materiais: [],
             order: { desloc: fmtIn(prices.acab.deslocamento), outros: "0", impostos: fmtIn(c.impostos), comissao: fmtIn(c.comissao), margem: fmtIn(c.margem),
-              metodo: "margem", arred: !!c.arredPreco, desconto: "0", parcelas: "1", juros: "0", pagamento: "", entradaPct: "50" } };
+              metodo: "margem", arred: !!c.arredPreco, desconto: "0", parcelas: "1", juros: "0", pagamento: "", entradaPct: "50", prazo: "0", garantia: "90" } };
         }
         function rules(it, p, g) {
           var w = [], mm = thickMm(it.thick), regra = p && p.regra;
@@ -1921,9 +1924,8 @@
           var pay = payText();
           box.appendChild(h("dl", { class: "x-meta" }, [
             h("div", null, [h("dt", null, ["Forma de pagamento"]), h("dd", null, [pay.join("\n")])]),
-            h("div", null, [h("dt", null, ["Prazo de entrega"]), h("dd", null, [c.prazo || "—"])]),
-            h("div", null, [h("dt", null, ["Validade"]), h("dd", null, [n0(c.validade) + " dias (até " + addDays(Q.data, n0(c.validade)) + ")"])]),
-            h("div", null, [h("dt", null, ["Garantia"]), h("dd", null, [c.garantia || "—"])]),
+            diasTxt(Q.order.prazo) ? h("div", null, [h("dt", null, ["Prazo de entrega"]), h("dd", null, [diasTxt(Q.order.prazo)])]) : null,
+            diasTxt(Q.order.garantia) ? h("div", null, [h("dt", null, ["Garantia"]), h("dd", null, [diasTxt(Q.order.garantia)])]) : null,
             Q.cliente.obs ? h("div", null, [h("dt", null, ["Observações"]), h("dd", null, [Q.cliente.obs])]) : null
           ]));
           if (!R.items.some(function (r) { return r.ok; })) box.appendChild(h("p", { class: "x-warn" }, ["Preencha as medidas das peças na aba Novo."]));
@@ -1943,9 +1945,8 @@
           L.push("");
           L.push("*Total: " + brl(R.preco) + "*");
           payText().forEach(function (t) { L.push(t); });
-          L.push("Prazo de entrega: " + c.prazo);
-          L.push("Validade: " + n0(c.validade) + " dias");
-          L.push("Garantia: " + c.garantia);
+          if (diasTxt(Q.order.prazo)) L.push("Prazo de entrega: " + diasTxt(Q.order.prazo));
+          if (diasTxt(Q.order.garantia)) L.push("Garantia: " + diasTxt(Q.order.garantia));
           if (Q.cliente.obs) L.push("Obs.: " + Q.cliente.obs);
           if (c.fone) L.push("Contato: " + c.fone);
           var d = String(Q.cliente.fone || "").replace(/\D/g, "");
@@ -1989,9 +1990,8 @@
             var fator = r.preco > 0 ? total / r.preco : 1, lines = [], n = 0;
             Q.itens.forEach(function (it, i) { if (r.items[i].ok) lines.push({ n: ++n, desc: listDesc(it), price: brl(Math.round(r.itemPrice[i] * fator * 100) / 100) }); });
             r.mats.forEach(function (m, i) { lines.push({ n: ++n, desc: m.nome + " — " + dec(m.qty, m.qty % 1 ? 2 : 0) + " " + m.un, price: brl(Math.round(r.matPrice[i] * fator * 100) / 100) }); });
-            var val = n0(c.validade);
             out = { lines: lines, total: brl(total), shop: c.nome || "Vidraçaria", client: Q.cliente.nome || "", fone: Q.cliente.fone || "",
-              date: fmtDate(Q.data), prazo: c.prazo || "", validade: val > 0 ? val + " dias (até " + addDays(Q.data, val) + ")" : "" };
+              date: fmtDate(Q.data), prazo: diasTxt(Q.order.prazo), garantia: diasTxt(Q.order.garantia) };
           } finally { Q = keep; }
           return out;
         }
@@ -2003,7 +2003,7 @@
           L.lines.forEach(function (x) { t.push(x.n + ". " + x.desc + " — " + x.price); t.push(""); });
           t.push("TOTAL: " + L.total);
           if (L.prazo) t.push("Prazo de entrega: " + L.prazo);
-          if (L.validade) t.push("Validade: " + L.validade);
+          if (L.garantia) t.push("Garantia: " + L.garantia);
           return t.join("\n");
         }
         var listCur = null, listOpener = null;
@@ -2017,7 +2017,7 @@
           })));
           else body.appendChild(h("p", { class: "x-warn" }, ["Preencha as medidas das peças para gerar a lista."]));
           body.appendChild(h("div", { class: "x-ltotal" }, [h("span", null, ["TOTAL"]), h("strong", null, [L.total])]));
-          var meta = [L.prazo ? "Prazo de entrega: " + L.prazo : "", L.validade ? "Validade: " + L.validade : ""].filter(Boolean);
+          var meta = [L.prazo ? "Prazo de entrega: " + L.prazo : "", L.garantia ? "Garantia: " + L.garantia : ""].filter(Boolean);
           if (meta.length) body.appendChild(h("p", { class: "x-lmeta" }, [meta.join("\n")]));
           var d = String(L.fone).replace(/\D/g, "");
           if (d.length === 10 || d.length === 11) d = "55" + d;
@@ -2447,10 +2447,8 @@
           [["nome", "Nome da vidraçaria"], ["fone", "Telefone / WhatsApp"], ["cnpj", "CNPJ (opcional)"], ["cidade", "Cidade"]].forEach(function (f) { box.appendChild(pTxt(c, f[0], f[1])); });
           [["impostos", "Impostos % (padrão)"], ["comissao", "Comissão/cartão % (padrão)"], ["margem", "Margem de lucro % (padrão)"],
             ["perdaComum", "Perda % comum/laminado"], ["perdaTemp", "Perda % temperado"], ["areaMin", "Área mínima por folha (m²)"],
-            ["transpasse", "Transpasse por junção (cm)"], ["validade", "Validade (dias)"]].forEach(function (f) { box.appendChild(pNum(c, f[0], f[1])); });
+            ["transpasse", "Transpasse por junção (cm)"]].forEach(function (f) { box.appendChild(pNum(c, f[0], f[1])); });
           box.appendChild(field("Arredondamento do temperado", sel([["1", "1 cm"], ["5", "5 cm"], ["10", "10 cm"]], String(n0(c.arred) || 5), function (e) { c.arred = +e.target.value; dirty(); })));
-          box.appendChild(pTxt(c, "prazo", "Prazo de entrega"));
-          box.appendChild(pTxt(c, "garantia", "Garantia"));
           box.appendChild(check("Arredondar preço final para R$ 5 (padrão)", c.arredPreco, function (e) { c.arredPreco = e.target.checked; dirty(); }));
           box.appendChild(h("p", { class: "x-note" }, ["Impostos, margem e arredondamento valem para os próximos orçamentos; no orçamento aberto, ajuste em Custos."]));
 

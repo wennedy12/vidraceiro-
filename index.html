@@ -89,6 +89,8 @@
       .x-help { justify-self: start; }
       .x-help > summary { min-height: var(--tap); padding: 8px 14px; font: var(--type-label); color: var(--text-secondary); }
       .x-help > .cards { padding: 4px 18px 18px; }
+      .x-busca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+      .x-busca .btn { min-height: 48px; }
       .x-mrow { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,110px) minmax(0,130px) var(--tap); gap: 8px; align-items: end; }
       .x-mrow .x-mtotal { font: var(--type-small); color: var(--text-secondary); padding-bottom: 12px; }
       @media (max-width: 599px) { .x-mrow { grid-template-columns: minmax(0,1fr) minmax(0,84px) var(--tap); } .x-mrow .x-mprice { grid-column: 1 / 3; } }
@@ -378,33 +380,41 @@
           <p class="x-msg" id="priceMsg" role="status"></p>
 
           <div class="x-block">
+            <div class="x-busca">
+              <label class="x-field"><span>Buscar na tabela de preços</span><input type="search" id="pBusca" placeholder="Ex.: parafuso, dobradiça, temperado, box…" autocomplete="off" enterkeyhint="search" /></label>
+              <button type="button" class="btn" id="pBuscaLimpar" hidden>Limpar busca</button>
+            </div>
+            <p class="x-note" id="pBuscaMsg" role="status" hidden></p>
+          </div>
+
+          <div class="x-block" id="pCfgBlock">
             <h3 class="x-h3">Configurações</h3>
             <div class="x-grid" id="pCfg"></div>
           </div>
-          <div class="x-block">
+          <div class="x-block" id="pGlassBlock">
             <h3 class="x-h3">Vidros: custo por m²</h3>
             <div class="x-block" id="pGlass"></div>
             <div class="links"><button type="button" class="btn" id="addGlass">+ Tipo de vidro</button></div>
-            <p class="x-note">Acréscimo das cores sobre o preço do incolor:</p>
+            <p class="x-note" id="pCoresNote">Acréscimo das cores sobre o preço do incolor:</p>
             <div class="x-grid x-grid--3" id="pCores"></div>
           </div>
-          <div class="x-block">
+          <div class="x-block" id="pPiecesBlock">
             <h3 class="x-h3">Tipos de peça</h3>
             <div class="x-block" id="pPieces"></div>
             <div class="links"><button type="button" class="btn" id="addPiece">+ Tipo de peça</button></div>
           </div>
-          <div class="x-block">
+          <div class="x-block" id="pAcabBlock">
             <h3 class="x-h3">Acabamentos e serviços</h3>
             <div class="x-grid x-grid--3" id="pAcab"></div>
           </div>
 
-          <div class="x-block">
+          <div class="x-block" id="pMatsBlock">
             <h3 class="x-h3">Peças e materiais: preço de custo</h3>
             <p class="x-note">Ferragens, perfis, vedação e fixação. Os itens novos entram com R$ 0,00: troque pelo preço do seu fornecedor e salve a tabela. No orçamento dá para ajustar o preço de cada item.</p>
             <div class="x-block" id="pMats"></div>
             <div class="links"><button type="button" class="btn" id="addMatPrice">+ Material</button></div>
           </div>
-          <div class="x-block">
+          <div class="x-block" id="pCaractBlock">
             <h3 class="x-h3">Características de cada vidro</h3>
             <div class="cards">
               <div><h3>Comum (float)</h3><p>Barato e pode ser cortado na obra. Quebra em pedaços cortantes.</p><ul><li>Janelas pequenas, quadros, vitrines internas</li><li>Não usar em portas, box ou guarda-corpo</li></ul></div>
@@ -2442,6 +2452,81 @@
           return field(label, txt(obj[k], function (e) { obj[k] = num(e.target.value); e.target.parentNode.classList.toggle("is-bad", e.target.value !== "" && !(num(e.target.value) >= 0)); dirty(); }, "decimal", { onchange: function () { renderItems(); update(); } }));
         }
         function pTxt(obj, k, label) { return field(label, txt(obj[k], function (e) { obj[k] = e.target.value; dirty(); }, "text", { onchange: function () { renderItems(); update(); } })); }
+        // Busca na tabela de precos: filtra as listas no lugar, sem recriar a tela
+        // (editar um item filtrado salva do mesmo jeito; limpar volta a lista completa).
+        function normBusca(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+        function buscaTexto(el) {
+          var parts = [el.getAttribute("data-busca") || ""];
+          Array.prototype.forEach.call(el.querySelectorAll("input[inputmode='text']"), function (i) { parts.push(i.value); });
+          var sum = el.querySelector("summary");
+          if (sum) parts.push(sum.textContent);
+          if (el.tagName === "LABEL") parts.push(el.textContent);
+          return normBusca(parts.join(" "));
+        }
+        function applyPriceSearch() {
+          var input = $("pBusca");
+          if (!input) return;
+          var tokens = normBusca(input.value).trim().split(/\s+/).filter(Boolean);
+          var active = tokens.length > 0;
+          $("pBuscaLimpar").hidden = !active;
+          function match(el) {
+            var t = buscaTexto(el);
+            return tokens.every(function (tok) { return t.indexOf(tok) >= 0; });
+          }
+          function filterDetails(id) {
+            var n = 0;
+            Array.prototype.forEach.call($(id).children, function (el) {
+              var ok = !active || match(el);
+              el.hidden = !ok;
+              if (ok) { n++; el.open = active; }
+            });
+            return n;
+          }
+          function filterFields(id) {
+            var n = 0;
+            Array.prototype.forEach.call($(id).children, function (el) {
+              var ok = !active || match(el);
+              el.hidden = !ok;
+              if (ok) n++;
+            });
+            return n;
+          }
+          var nGlass = filterDetails("pGlass");
+          var nCores = filterFields("pCores");
+          var nPieces = filterDetails("pPieces");
+          var nAcab = filterFields("pAcab");
+          var nMats = 0;
+          Array.prototype.forEach.call($("pMats").children, function (group) {
+            var found = 0;
+            Array.prototype.forEach.call(group.querySelectorAll(".x-mrow"), function (row) {
+              var ok = !active || match(row);
+              row.hidden = !ok;
+              if (ok) { found++; nMats++; }
+            });
+            group.hidden = active && !found;
+            group.open = active && found > 0;
+          });
+          var total = nGlass + nCores + nPieces + nAcab + nMats;
+          $("pCfgBlock").hidden = active;
+          $("pCaractBlock").hidden = active;
+          $("pGlassBlock").hidden = active && !(nGlass + nCores);
+          $("pPiecesBlock").hidden = active && !nPieces;
+          $("pAcabBlock").hidden = active && !nAcab;
+          $("pMatsBlock").hidden = active && !nMats;
+          $("pCores").hidden = active && !nCores;
+          $("pCoresNote").hidden = active && !nCores;
+          ["pGlassBlock", "pPiecesBlock", "pMatsBlock"].forEach(function (id) {
+            Array.prototype.forEach.call($(id).querySelectorAll(".links"), function (el) { el.hidden = active; });
+          });
+          var msg = $("pBuscaMsg");
+          if (!active) { msg.hidden = true; msg.textContent = ""; }
+          else {
+            msg.hidden = false;
+            msg.textContent = total
+              ? (total === 1 ? "1 item encontrado." : total + " itens encontrados.") + " Edite o preço e depois toque em Salvar tabela."
+              : "Nada encontrado para \u201c" + input.value.trim() + "\u201d. Confira a escrita ou limpe a busca para ver a lista completa.";
+          }
+        }
         function renderPrices() {
           var c = prices.cfg, box = $("pCfg"); clear(box);
           [["nome", "Nome da vidraçaria"], ["fone", "Telefone / WhatsApp"], ["cnpj", "CNPJ (opcional)"], ["cidade", "Cidade"]].forEach(function (f) { box.appendChild(pTxt(c, f[0], f[1])); });
@@ -2461,7 +2546,7 @@
                 h("button", { type: "button", class: "x-x", "aria-label": "Remover espessura " + t.t, onclick: function () { g.thick = g.thick.filter(function (x) { return x !== t; }); dirty(true); renderPrices(); } }, ["×"])
               ]));
             });
-            gb.appendChild(h("details", { class: "x-details" }, [
+            gb.appendChild(h("details", { class: "x-details", "data-busca": (g.name || "") + " vidro " + g.thick.map(function (t) { return t.t; }).join(" ") }, [
               h("summary", null, [g.name || "Novo vidro", h("small", null, [g.thick.map(function (t) { return t.t + " " + brl(n0(t.p)); }).join(" · ")])]),
               h("div", { class: "x-card" }, [
                 pTxt(g, "name", "Nome"),
@@ -2478,13 +2563,13 @@
             ]));
           });
           var cb = $("pCores"); clear(cb);
-          [["verde", "Verde +%"], ["fume", "Fumê +%"], ["bronze", "Bronze +%"], ["azul", "Azul +%"]].forEach(function (f) { cb.appendChild(pNum(prices.cores, f[0], f[1])); });
+          [["verde", "Verde +%"], ["fume", "Fumê +%"], ["bronze", "Bronze +%"], ["azul", "Azul +%"]].forEach(function (f) { var el = pNum(prices.cores, f[0], f[1]); el.setAttribute("data-busca", f[1] + " cor"); cb.appendChild(el); });
 
           var pb = $("pPieces"); clear(pb);
           var glassOpts = prices.glasses.map(function (x) { return [x.id, x.name]; });
           prices.pieces.forEach(function (p) {
             var g = findGlass(p.glass);
-            pb.appendChild(h("details", { class: "x-details" }, [
+            pb.appendChild(h("details", { class: "x-details", "data-busca": (p.name || "") + " peça " + (g ? g.name : "") + " " + (p.thick || "") }, [
               h("summary", null, [p.name || "Nova peça", h("small", null, [g ? g.name + " " + p.thick : "sem vidro"])]),
               h("div", { class: "x-card" }, [
                 pTxt(p, "name", "Nome"),
@@ -2506,7 +2591,7 @@
           var ab = $("pAcab"); clear(ab);
           [["lapidacao", "Lapidação R$/m linear"], ["bisote", "Bisotê R$/m linear"], ["furo", "Furo R$ cada"], ["recorte", "Recorte R$ cada"],
             ["jateamento", "Jateamento R$/m²"], ["pelicula", "Película R$/m²"], ["curvo", "Corte curvo/formato especial R$/m de curva"],
-            ["led", "LED traseiro R$/m de perímetro"], ["moldura", "Moldura R$/m de perímetro"], ["deslocamento", "Deslocamento padrão R$"]].forEach(function (f) { ab.appendChild(pNum(prices.acab, f[0], f[1])); });
+            ["led", "LED traseiro R$/m de perímetro"], ["moldura", "Moldura R$/m de perímetro"], ["deslocamento", "Deslocamento padrão R$"]].forEach(function (f) { var el = pNum(prices.acab, f[0], f[1]); el.setAttribute("data-busca", f[1] + " acabamento serviço"); ab.appendChild(el); });
 
           var mb = $("pMats"); clear(mb);
           prices.materiais = Array.isArray(prices.materiais) ? prices.materiais : [];
@@ -2516,7 +2601,7 @@
             var lista = prices.materiais.filter(function (m) { return (m.grupo || "Outros") === gr; });
             var rows = h("div", { class: "x-block" });
             lista.forEach(function (m) {
-              rows.appendChild(h("div", { class: "x-mrow" }, [
+              rows.appendChild(h("div", { class: "x-mrow", "data-busca": (m.nome || "") + " " + gr + " material" }, [
                 pTxt(m, "nome", "Item"),
                 field("Unidade", sel([["un", "un"], ["m", "m"], ["tubo", "tubo"], ["par", "par"], ["kit", "kit"], ["rolo", "rolo"]], m.un || "un", function (e) { m.un = e.target.value; dirty(true); })),
                 h("label", { class: "x-field x-mprice" }, [h("span", null, ["Custo R$"]), txt(m.p, function (e) { m.p = num(e.target.value); dirty(); }, "decimal", { onchange: function () { renderItems(); update(); } })]),
@@ -2528,7 +2613,10 @@
               h("div", { class: "x-card" }, [rows])
             ]));
           });
+          applyPriceSearch();
         }
+        $("pBusca").addEventListener("input", applyPriceSearch);
+        $("pBuscaLimpar").addEventListener("click", function () { $("pBusca").value = ""; applyPriceSearch(); $("pBusca").focus(); });
         $("addGlass").addEventListener("click", function () {
           prices.glasses.push({ id: uid("g"), name: "Novo vidro", temp: false, cor: false, thick: [{ t: "4 mm", p: 0 }] });
           dirty(true); renderPrices();

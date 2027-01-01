@@ -3108,9 +3108,6 @@
           </div>
           <button type="button" class="auth-link" id="authRecBack">Voltar para entrar</button>
         </div>
-        <div class="auth-div">ou</div>
-        <button type="button" class="auth-social" id="authGoogle" style="opacity:.6">Entrar com Google (em breve)</button>
-        <button type="button" class="auth-social" id="authApple" style="opacity:.6">Entrar com Apple (em breve)</button>
         <div class="auth-demo">
           <strong>Conta de teste (demonstração)</strong><br />
           E-mail: teste@vidraceiro.app<br />
@@ -3122,7 +3119,7 @@
           </div>
         </div>
         <p class="auth-note">Versão de teste: nesta fase as contas ficam salvas só neste aparelho.
-          O login com Google/Apple e as contas em servidor entram na próxima etapa.</p>
+          Entre com seu e-mail e senha.</p>
         <button type="button" class="auth-link" data-terms-open>Ler o Termo de Uso</button>
       </div>
     </div>
@@ -4325,12 +4322,6 @@
           window.VidraceiroAuth.login(emailEl.value, passEl.value, true)
             .then(handle).catch(function () { handle({ ok: false }); });
         });
-        function social(provider) {
-          setMsg("Entrar com " + provider + " ainda não está pronto. " +
-            "Por enquanto, entre com seu e-mail e senha.", "err");
-        }
-        document.getElementById("authGoogle").addEventListener("click", function () { social("Google"); });
-        document.getElementById("authApple").addEventListener("click", function () { social("Apple"); });
         bar.addEventListener("click", function (e) {
           if (e.target && e.target.id === "authLogout") {
             window.VidraceiroAuth.logout();
